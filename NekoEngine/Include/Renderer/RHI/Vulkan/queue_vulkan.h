@@ -1,0 +1,23 @@
+#pragma once
+
+#include <RHI/Include/i_queue.h>
+#include <optional>
+
+namespace RHI
+{
+    class QueueVulkan : IQueue
+    {
+            std::optional<uint32_t> m_queue;
+
+        public:
+
+            QueueVulkan() = default;
+            ~QueueVulkan() override;
+
+            std::optional<uint32_t> GetQueue() const { return m_queue; }
+
+            void SetQueue(uint32_t _queue) { m_queue = _queue; }
+
+            QueueVulkan* Get_API_Vulkan() override { return this; }
+    };
+} // namespace RHI

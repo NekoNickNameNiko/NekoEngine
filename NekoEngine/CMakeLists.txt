@@ -15,13 +15,14 @@ add_library(NekoEngine SHARED
 # Include directories
 target_include_directories(NekoEngine PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/Include"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Include/Renderer"
 )
 
 target_include_directories(NekoEngine PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/Src"
 )
 
-target_precompile_headers(NekoEngine PUBLIC "Include/pch.h")
+target_precompile_headers(NekoEngine PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Include/pch.h")
 
 target_compile_options(NekoEngine PRIVATE
     $<$<CXX_COMPILER_ID:MSVC>:/Zi>        # Windows
