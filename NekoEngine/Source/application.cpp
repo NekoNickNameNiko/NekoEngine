@@ -13,8 +13,9 @@ void Application::Run()
 
 void Application::InitWindow()
 {
-    Loggers::EnableImmediateFlush(true);
-    Loggers::EnableFileWriting(true);
+    Logger::EnableImmediateFlush(true);
+    Logger::EnableFileWriting(true);
+    Logger::EnableFileNameAndLine(true);
 
     // SDL
     if (SDL_Init(SDL_INIT_VIDEO) != 0)
@@ -42,10 +43,25 @@ void Application::InitWindow()
 
 void Application::MainLoop()
 {
+    // test
+    const std::vector<Vertex> vertices = {
+        { { -0.5f, -0.5f }, { 1.0f, 0.0f, 0.0f } },
+        { { 0.5f, -0.5f },  { 0.0f, 1.0f, 0.0f } },
+        { { 0.5f, 0.5f },   { 0.0f, 0.0f, 1.0f } },
+        { { -0.5f, 0.5f },  { 1.0f, 1.0f, 1.0f } }
+    };
+
+    const std::vector<uint16_t> indices = { 0, 1, 2, 2, 3, 0 };
+
+
     renderer.Init(window, RHI::RHI_API::Vulkan);
-    // Boucle principale
+    
+    Mesh* mesh = renderer.CreateMesh(vertices, indices);
+    Material* material = renderer.CreateMaterial("Assets/Shaders/default.vert.spv", "Assets/Shaders/default.frag.spv", sizeof(UniformBufferObject));
+
     bool running = true;
 
+    // Main loop
     while (running)
     {
         SDL_Event event;
@@ -61,6 +77,8 @@ void Application::MainLoop()
     }
 
     renderer.WaitIdle();
+    renderer.DestroyMesh(mesh);
+    renderer.DestroyMaterial(material);
 
     SDL_DestroyWindow((SDL_Window*)window);
     SDL_Quit();

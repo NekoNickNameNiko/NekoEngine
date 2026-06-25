@@ -37,3 +37,7 @@ target_compile_definitions(NekoEngine PRIVATE ENGINE_EXPORTS)
 set_target_properties(NekoEngine PROPERTIES
     WINDOWS_EXPORT_ALL_SYMBOLS ON
 )
+add_custom_target(copy_assets
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/Assets ${NEKO_BIN_OUTPUT_DIR}/Assets
+)
+add_dependencies(NekoEngine copy_assets)

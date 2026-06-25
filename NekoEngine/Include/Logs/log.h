@@ -26,7 +26,7 @@
 #else
 #    include <unistd.h> // write(), STDERR_FILENO
 #endif
-namespace Loggers
+namespace Logger
 {
     // Function helper
     namespace Detail
@@ -430,6 +430,6 @@ namespace Loggers
 // Placed in a separate namespace to avoid global symbol pollution
 namespace LogCat
 {
-    inline Loggers::LogCategory Default{ "Default", true, nullptr };
-    inline Loggers::LogCategory System{ "System", true, nullptr };
+    inline Logger::LogCategory Default{ "Default", true, nullptr };
+    inline Logger::LogCategory System{ "System", true, nullptr };
 } // namespace LogCat

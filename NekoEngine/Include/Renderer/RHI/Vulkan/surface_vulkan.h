@@ -19,7 +19,6 @@ namespace RHI
             void DestroySurface(IInstance* _instance) override;
 
             VkSurfaceKHR GetVulkanSurfaceHandle() const { return surface; }
-
             virtual SurfaceVulkan* Get_API_Vulkan() { return this; }
     };
 } // namespace RHI

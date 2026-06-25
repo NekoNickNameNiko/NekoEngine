@@ -7,7 +7,7 @@
 #   define __FILENAME__ (strrchr(__FILE__, '/') ? strrchr(__FILE__, '/') + 1 : __FILE__)
 #endif
 
-namespace Loggers
+namespace Logger
 {
     template <typename... Args> void Log(const char*, int, LogLevel, const LogCategory&, Args&&...);
 }
@@ -15,11 +15,11 @@ namespace Loggers
 #define LOG(Level, Category, ...)                                       \
     do                                                                  \
     {                                                                   \
-        Loggers::Log(__FILENAME__, __LINE__, Level, Category, ##__VA_ARGS__); \
+        Logger::Log(__FILENAME__, __LINE__, Level, Category, ##__VA_ARGS__); \
     } while (0)
 
-#define DECLARE_LOG_CATEGORY_EXTERN(Name) extern Loggers::LogCategory Name;
+#define DECLARE_LOG_CATEGORY_EXTERN(Name) extern Logger::LogCategory Name;
 
-#define DEFINE_LOG_CATEGORY(Name) Loggers::LogCategory Name{ #Name, true, nullptr };
+#define DEFINE_LOG_CATEGORY(Name) Logger::LogCategory Name{ #Name, true, nullptr };
 
-#define DEFINE_LOG_CATEGORY_WITH_COLOR(Name, Color) Loggers::LogCategory Name{ #Name, true, Color };
+#define DEFINE_LOG_CATEGORY_WITH_COLOR(Name, Color) Logger::LogCategory Name{ #Name, true, Color };

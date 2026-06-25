@@ -1,13 +1,13 @@
 #pragma once
 
-#define logTemp Loggers::LogLevel::LOG_TEMP
-#define logInfo Loggers::LogLevel::LOG_INFO
-#define logDebug Loggers::LogLevel::LOG_DEBUG
-#define logWarning Loggers::LogLevel::LOG_WARNING
-#define logError Loggers::LogLevel::LOG_ERROR
-#define logFatal Loggers::LogLevel::LOG_FATAL
+#define logTemp Logger::LogLevel::LOG_TEMP
+#define logInfo Logger::LogLevel::LOG_INFO
+#define logDebug Logger::LogLevel::LOG_DEBUG
+#define logWarning Logger::LogLevel::LOG_WARNING
+#define logError Logger::LogLevel::LOG_ERROR
+#define logFatal Logger::LogLevel::LOG_FATAL
 
-namespace Loggers
+namespace Logger
 {
     enum class LogLevel
     {

@@ -1,8 +1,8 @@
 #include <Logs/log.h>
 
 // forward declaration for default log categories
-ENGINE_API Loggers::LogConfig& Loggers::GetLogConfig()
+ENGINE_API Logger::LogConfig& Logger::GetLogConfig()
 {
-    static Loggers::LogConfig instance;
+    static Logger::LogConfig instance;
     return instance;
 }

@@ -98,13 +98,6 @@ void RHI::DeviceVulkan::CreateDevice(IInstance* _instance, ISurface* _surface)
     createInfo.enabledExtensionCount   = static_cast<uint32_t>(kDeviceExtensions.size());
     createInfo.ppEnabledExtensionNames = kDeviceExtensions.data();
 
-    if (kEnableValidationLayers)
-    {
-        createInfo.enabledLayerCount   = static_cast<uint32_t>(kValidationLayers.size());
-        createInfo.ppEnabledLayerNames = kValidationLayers.data();
-    }
-    else { createInfo.enabledLayerCount = 0; }
-
     if (vkCreateDevice(m_physicalDevice, &createInfo, nullptr, &device) != VK_SUCCESS) { LOG(logFatal, LogRHIDeviceVulkan, "failed to create logical device!"); }
 
     vkGetDeviceQueue(device, graphicsQueue.GetQueue().value(), 0, &graphicsQueueHandle);

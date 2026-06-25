@@ -5,33 +5,29 @@
 
 DECLARE_LOG_CATEGORY_EXTERN(LogRenderer)
 
+class Mesh;
+class MeshRenderer;
+class Material;
+class MaterialInstance;
+
 namespace RHI
 {
-    //struct Context
-    //{
-    //        MaterialInstance* materialInstance;
-    //        Mesh* mesh;
+    struct Context
+    {
+            MaterialInstance* materialInstance;
+            MeshRenderer* mesh;
 
-    //        void Bind(RHI::ICommandBuffer* cmd, uint32_t frameIndex) const;
+            void Bind(RHI::ICommandBuffer* cmd, uint32_t frameIndex) const;
 
-    //        void Draw(RHI::ICommandBuffer* cmd) const;
-    //};
+            void Draw(RHI::ICommandBuffer* cmd) const;
+    };
 
-    //struct ContextCreateInfo
-    //{
-    //        Mesh* mesh;
-    //        MaterialInstance* materialInstance;
-    //};
+    struct ContextCreateInfo
+    {
+            Mesh* mesh;
+            MaterialInstance* materialInstance;
+    };
 } // namespace RHI
-
-const std::vector<Vertex> vertices = {
-    { { -0.5f, -0.5f }, { 1.0f, 0.0f, 0.0f } },
-    { { 0.5f, -0.5f },  { 0.0f, 1.0f, 0.0f } },
-    { { 0.5f, 0.5f },   { 0.0f, 0.0f, 1.0f } },
-    { { -0.5f, 0.5f },  { 1.0f, 1.0f, 1.0f } }
-};
-
-const std::vector<uint16_t> indices = { 0, 1, 2, 2, 3, 0 };
 
 class Renderer
 {
@@ -77,12 +73,12 @@ class Renderer
 
         //RHI::Context* CreateContext(const RHI::ContextCreateInfo& info);
         RHI::IPipeline* CompilePipeline(RHI::IShader* vert, RHI::IShader* frag, RHI::IPipeline* pipeline, RHI::IDescriptorSetLayout* descriptorSetLayout);
-        //Material* CreateMaterial(const char* vertPath, const char* fragPath, size_t _uniformBufferSize);
+        Mesh* CreateMesh(const std::vector<Vertex>& vertices, const std::vector<uint16_t>& indices);
+        Material* CreateMaterial(const char* vertPath, const char* fragPath, size_t _uniformBufferSize);
         //MaterialInstance* CreateMaterialInstance(Material* mat);
-        //Mesh* CreateMesh(const std::vector<Vertex>& vertices, const std::vector<uint16_t>& indices);
 
-        //void DestroyMesh(Mesh* mesh);
-        //void DestroyMaterial(Material* mat);
+        void DestroyMesh(Mesh* mesh);
+        void DestroyMaterial(Material* mat);
         //void DestroyMaterialInstance(MaterialInstance* instance);
 
     private:

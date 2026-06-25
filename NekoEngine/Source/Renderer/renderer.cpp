@@ -2,6 +2,11 @@
 #include <RHI/Vulkan/i_render_hardware_interface_vulkan.h>
 #include <Logs/log.h>
 
+// Resource
+#include <Resources/mesh.h>
+#include <Resources/material.h>
+
+
 DEFINE_LOG_CATEGORY(LogRenderer)
 
 void Renderer::Init(void* _window, RHI::RHI_API api)
@@ -198,30 +203,37 @@ RHI::IPipeline* Renderer::CompilePipeline(RHI::IShader* vert, RHI::IShader* frag
     return pipeline;
 }
 
-//Material* Renderer::CreateMaterial(const char* _vertPath, const char* _fragPath, size_t _uniformBufferSize)
-//{
-//    LOG(logTemp, LogRenderer, "Create Material...");
-//    Material* mat = new Material();
-//
-//    RHI::IPipeline* pipeline = rhi->CreatePipeline();
-//    RHI::IDescriptorSetLayout* descSetLayout = rhi->CreateDescriptorSetLayout();
-//
-//    RHI::IShader* vert = rhi->CreateShader();
-//    RHI::IShader* frag = rhi->CreateShader();
-//
-//    vert->CreateShader(device, _vertPath, RHI::ShaderType::Vertex);
-//    frag->CreateShader(device, _fragPath, RHI::ShaderType::Fragment);
-//
-//    descSetLayout->CreateDescriptorSetLayout(device);
-//    mat->pipeline = CompilePipeline(vert, frag, pipeline, descSetLayout);
-//
-//    mat->descriptorSetLayout = descSetLayout;
-//    mat->vertexShader = vert;
-//    mat->fragmentShader = frag;
-//    mat->uniformBufferSize = _uniformBufferSize;
-//    return mat;
-//}
-//
+Material* Renderer::CreateMaterial(const char* _vertPath, const char* _fragPath, size_t _uniformBufferSize)
+{
+    LOG(logTemp, LogRenderer, "Create Material...");
+    Material* mat = new Material();
+
+    RHI::IPipeline* pipeline = rhi->CreatePipeline();
+    RHI::IDescriptorSetLayout* descSetLayout = rhi->CreateDescriptorSetLayout();
+
+    RHI::IShader* vert = rhi->CreateShader();
+    RHI::IShader* frag = rhi->CreateShader();
+
+    if (std::filesystem::exists(_vertPath))
+        vert->CreateShader(device, _vertPath, RHI::ShaderType::Vertex);
+    else
+        throw std::runtime_error("Vertex shader path is invalid !");
+
+    if (std::filesystem::exists(_vertPath))
+        frag->CreateShader(device, _fragPath, RHI::ShaderType::Fragment);
+    else
+        throw std::runtime_error("Fragment shader path is invalid !");
+
+    descSetLayout->CreateDescriptorSetLayout(device);
+    mat->SetPipeline(CompilePipeline(vert, frag, pipeline, descSetLayout));
+
+    mat->SetDescriptorSetLayout(descSetLayout);
+    mat->SetVertexShader(vert);
+    mat->SetFragmentShader(frag);
+    mat->SetUniformBufferSize(_uniformBufferSize);
+    return mat;
+}
+
 //MaterialInstance* Renderer::CreateMaterialInstance(Material* mat)
 //{
 //    LOG(logTemp, LogRenderer, "Create Material Instance...");
@@ -236,44 +248,48 @@ RHI::IPipeline* Renderer::CompilePipeline(RHI::IShader* vert, RHI::IShader* frag
 //    return new MaterialInstance(mat, std::move(ubos));
 //}
 
-//Mesh* Renderer::CreateMesh(const std::vector<Vertex>& vertex, const std::vector<uint16_t>& index)
-//{
-//    LOG(logTemp, LogRenderer, "Create Mesh...");
-//    Mesh* mesh = new Mesh();
-//
-//    mesh->vertex = vertex;
-//    mesh->indices = index;
-//
-//    RHI::IBuffer* vertexBuffer = rhi->CreateBuffer();
-//    RHI::IBuffer* indexBuffer = rhi->CreateBuffer();
-//
-//    vertexBuffer->CreateBuffer(device, commandPool, RHI::BufferType::VertexBuffer, vertex.data(), vertex.size() * sizeof(Vertex));
-//    indexBuffer->CreateBuffer(device, commandPool, RHI::BufferType::IndexBuffer, index.data(), index.size() * sizeof(uint16_t));
-//
-//    mesh->vertexBuffer = vertexBuffer;
-//    mesh->indexBuffer = indexBuffer;
-//
-//    return mesh;
-//}
-//
-//void Renderer::DestroyMesh(Mesh* mesh)
-//{
-//    mesh->vertexBuffer->DestroyBuffer(device);
-//    delete mesh->vertexBuffer;
-//    mesh->indexBuffer->DestroyBuffer(device);
-//    delete mesh->indexBuffer;
-//    delete mesh;
-//}
-//
-//void Renderer::DestroyMaterial(Material* mat)
-//{
-//    mat->pipeline->DestroyPipeline(device);
-//    mat->descriptorSetLayout->DestroyDescriptorSetLayout(device);
-//    mat->vertexShader->DestroyShader(device);
-//    mat->fragmentShader->DestroyShader(device);
-//    delete mat;
-//}
-//
+Mesh* Renderer::CreateMesh(const std::vector<Vertex>& vertex, const std::vector<uint16_t>& index)
+{
+    LOG(logTemp, LogRenderer, "Create Mesh...");
+    Mesh* mesh = new Mesh();
+
+    mesh->SetVertex(vertex);
+    mesh->SetIndex(index);
+
+    RHI::IBuffer* vertexBuffer = rhi->CreateBuffer();
+    RHI::IBuffer* indexBuffer = rhi->CreateBuffer();
+
+    vertexBuffer->CreateBuffer(device, commandPool, RHI::BufferType::VertexBuffer, vertex.data(), vertex.size() * sizeof(Vertex));
+    indexBuffer->CreateBuffer(device, commandPool, RHI::BufferType::IndexBuffer, index.data(), index.size() * sizeof(uint16_t));
+
+    mesh->SetVertexBuffer(vertexBuffer);
+    mesh->SetIndexBuffer(indexBuffer);
+
+    return mesh;
+}
+
+void Renderer::DestroyMesh(Mesh* mesh)
+{
+    mesh->GetVertexBuffer()->DestroyBuffer(device);
+    delete mesh->GetVertexBuffer();
+    mesh->GetIndexBuffer()->DestroyBuffer(device);
+    delete mesh->GetIndexBuffer();
+    delete mesh;
+}
+
+void Renderer::DestroyMaterial(Material* mat)
+{
+    mat->GetPipeline()->DestroyPipeline(device);
+    mat->GetDescriptorSetLayout()->DestroyDescriptorSetLayout(device);
+    mat->GetVertexShader()->DestroyShader(device);
+    mat->GetFragmentShader()->DestroyShader(device);
+    delete mat->GetPipeline();
+    delete mat->GetDescriptorSetLayout();
+    delete mat->GetVertexShader();
+    delete mat->GetFragmentShader();
+    delete mat;
+}
+
 //void Renderer::DestroyMaterialInstance(MaterialInstance* instance)
 //{
 //    for (auto& ubo : instance->uniformBuffers)

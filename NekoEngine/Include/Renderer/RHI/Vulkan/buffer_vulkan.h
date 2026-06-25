@@ -9,9 +9,9 @@ namespace RHI
 {
     class BufferVulkan : public IBuffer
     {
-            VkBuffer       handle;
+            VkBuffer handle;
             VkDeviceMemory memory;
-            void*          mapped;
+            void* mapped;
 
             BufferType type;
 

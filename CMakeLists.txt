@@ -122,6 +122,66 @@ if(NOT EXISTS "${SDL2_IMAGE_SOURCE}/CMakeLists.txt")
 endif()
 
 # ============================================================================
+# ImGUI
+# ============================================================================
+message(STATUS "================================================================================")
+message(STATUS "IMGUI")
+
+find_package(OpenGL REQUIRED)
+
+set(IMGUI_DIR "${CMAKE_SOURCE_DIR}/Libraries/ImGui")
+set(IMGUI_BACKENDS_DIR "${CMAKE_SOURCE_DIR}/Libraries/ImGui/backends")
+
+file(GLOB IMGUI_CONTENTS ${IMGUI_DIR}/*)
+list(LENGTH IMGUI_CONTENTS IMGUI_CONTENT_COUNT)
+
+# Check if ImGui folder is empty
+if(NOT EXISTS ${IMGUI_DIR} OR IMGUI_CONTENT_COUNT EQUAL 0)
+    message(STATUS "Fetching ImGui...")
+    FetchContent_Declare(
+        imgui
+        GIT_REPOSITORY https://github.com/ocornut/imgui
+        GIT_TAG docking
+        SOURCE_DIR ${IMGUI_DIR}
+    )
+    FetchContent_MakeAvailable(imgui)
+
+    if(NOT imgui_POPULATED)
+        message(FATAL_ERROR "ImGui failed to populate")
+    endif()
+else()
+    message(STATUS "Using local ImGui")
+endif()
+    
+add_library(imgui STATIC
+     ${CMAKE_SOURCE_DIR}/Libraries/ImGui/imgui.cpp
+     ${CMAKE_SOURCE_DIR}/Libraries/ImGui/imgui_draw.cpp
+     ${CMAKE_SOURCE_DIR}/Libraries/ImGui/imgui_tables.cpp
+     ${CMAKE_SOURCE_DIR}/Libraries/ImGui/imgui_widgets.cpp
+     ${CMAKE_SOURCE_DIR}/Libraries/ImGui/imgui_demo.cpp
+
+    ${CMAKE_SOURCE_DIR}/Libraries/ImGui/backends/imgui_impl_sdl2.cpp
+    ${CMAKE_SOURCE_DIR}/Libraries/ImGui/backends/imgui_impl_vulkan.cpp
+)
+
+target_include_directories(imgui PUBLIC
+    ${CMAKE_SOURCE_DIR}/Libraries/ImGui
+    ${CMAKE_SOURCE_DIR}/Libraries/ImGui/backends
+)
+
+target_link_libraries(imgui PUBLIC Vulkan::Vulkan SDL2::SDL2)
+
+# Definitions for ImGui
+target_compile_definitions(imgui
+    PUBLIC
+        IMGUI_IMPL_VULKAN_LOADER_GLAD 
+)
+
+message(STATUS "ImGui created successfully")
+message(STATUS "================================================================================")
+message("")
+
+# ============================================================================
 # Math Library
 # ============================================================================
 

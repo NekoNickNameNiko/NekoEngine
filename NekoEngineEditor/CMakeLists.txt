@@ -20,9 +20,12 @@ set(buildDirectory NEKO_BIN_OUTPUT_DIR)
 # Include directories
 target_include_directories(NekoEngineEditor PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/Source/Include
+    ${CMAKE_SOURCE_DIR}/Libraries/ImGui
+    ${CMAKE_SOURCE_DIR}/Libraries/ImGui/backends
 )
 
 target_link_libraries(NekoEngineEditor PRIVATE
     NekoEngine
     third_party
+    imgui
 )
