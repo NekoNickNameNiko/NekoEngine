@@ -5,6 +5,8 @@
 
 // SDL
 #include <SDL_vulkan.h>
+#include <string>
+#include <vector>
 
 // Vulkan
 #define VK_NO_PROTOTYPES

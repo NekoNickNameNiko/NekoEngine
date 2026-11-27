@@ -9,12 +9,9 @@
 
 DEFINE_LOG_CATEGORY(LogRHISwapchainVulkan)
 
-RHI::SwapchainVulkan::~SwapchainVulkan() {}
-
 RHI::Result RHI::SwapchainVulkan::AcquireNextImage(IDevice* _device, ISemaphore* _semaphore, uint32_t& _imageIndex)
 {
-    VkResult result
-        = vkAcquireNextImageKHR(_device->Get_API_Vulkan()->GetVulkanDeviceHandle(), swapChain, UINT64_MAX, *_semaphore->Get_API_Vulkan()->GetVulkanSemaphoreHandle(), VK_NULL_HANDLE, &_imageIndex);
+    VkResult result = vkAcquireNextImageKHR(_device->Get_API_Vulkan()->GetVulkanDeviceHandle(), swapChain, UINT64_MAX, *_semaphore->Get_API_Vulkan()->GetVulkanSemaphoreHandle(), VK_NULL_HANDLE, &_imageIndex);
 
     if (result == VK_ERROR_OUT_OF_DATE_KHR)
     {

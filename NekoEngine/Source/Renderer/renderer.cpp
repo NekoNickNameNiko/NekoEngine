@@ -1,43 +1,45 @@
 #include <Renderer/renderer.h>
 #include <RHI/Vulkan/i_render_hardware_interface_vulkan.h>
+#include <Resources/material_instance.h>
+#include <Components/mesh_renderer.h>
 #include <Logs/log.h>
 
 // Resource
 #include <Resources/mesh.h>
 #include <Resources/material.h>
 
-
 DEFINE_LOG_CATEGORY(LogRenderer)
 
 void Renderer::Init(void* _window, RHI::RHI_API api)
 {
     window = _window;
-
-    if (api == RHI::RHI_API::None)
+    switch (api)
     {
-        LOG(logFatal, LogRenderer, "No RHI API selected!");
+        case RHI::RHI_API::Vulkan:
+            {
+                rhi = new RHI::IRenderHardwareInterfaceVulkan(); // currently vulkan only
+                LOG(logInfo, LogRenderer, "Initializing Vulkan Renderer...");
+                uint32_t extensionCount = 0;
+                std::vector<VkExtensionProperties> extensions(extensionCount);
+                vkEnumerateInstanceExtensionProperties(nullptr, &extensionCount, extensions.data()); // get all extensions
+
+                LOG(logTemp, LogRenderer, extensionCount, " extensions supported");
+
+                for (const auto& extension : extensions)
+                {
+                    LOG(logTemp, LogRenderer, extension.extensionName);
+                }
+            }
+            break;
+        case RHI::RHI_API::None:
+            LOG(logFatal, LogRenderer, "No RHI API selected!");
+            break;
+        default:
+            LOG(logFatal, LogRenderer, "Unsupported RHI API selected!");
+            break;
+    }
+    if (rhi == nullptr)
         return;
-    }
-    else if (api == RHI::RHI_API::Vulkan)
-    {
-        rhi = new RHI::IRenderHardwareInterfaceVulkan(); // currently vulkan only
-        LOG(logInfo, LogRenderer, "Initializing Vulkan Renderer...");
-        uint32_t extensionCount = 0;
-        std::vector<VkExtensionProperties> extensions(extensionCount);
-        vkEnumerateInstanceExtensionProperties(nullptr, &extensionCount, extensions.data()); // get all extensions
-
-        LOG(logTemp, LogRenderer, extensionCount, " extensions supported");
-
-        for (const auto& extension : extensions)
-        {
-            LOG(logTemp, LogRenderer, extension.extensionName);
-        }
-    }
-    else
-    {
-        LOG(logFatal, LogRenderer, "Unsupported RHI API selected!");
-        return;
-    }
 
     CreateFrameResources();
 
@@ -119,7 +121,15 @@ void Renderer::Shutdown()
 
     descriptorPool->DestroyDescriptorPool(device);
 
-    //contexts.clear();
+    for (auto* obj : renderedInstances)
+    {
+        for (auto* descriptorSet : obj->descriptorSets)
+        {
+            delete descriptorSet;
+        }
+        delete obj;
+    }
+    renderedInstances.clear();
 
     // 1. Sync objects
     for (size_t i = 0; i < swapchain->GetFrameCount(); i++)
@@ -173,14 +183,14 @@ void Renderer::RecordCommandBuffer(RHI::ICommandBuffer* commandBuffer, uint32_t 
 
     renderpass->BeginRenderPass(commandBuffer, framebuffers[imageIndex], swapchain);
 
-    commandBuffer->SetViewport(0.0f, 0.0f, swapchain->GetWidth(), swapchain->GetHeight(), 0.0f, 1.0f);
-    commandBuffer->SetScissor(0, 0, swapchain->GetWidth(), swapchain->GetHeight());
+    commandBuffer->SetViewport(0.0f, 0.0f, (float)swapchain->GetWidth(), (float)swapchain->GetHeight(), 0.0f, 1.0f);
+    commandBuffer->SetScissor(0, 0, (float)swapchain->GetWidth(), (float)swapchain->GetHeight());
 
-    //for (const auto& context : contexts)
-    //{
-    //    context->Bind(commandBuffer, currentFrame);
-    //    context->Draw(commandBuffer);
-    //}
+    for (const auto& obj : renderedInstances)
+    {
+        obj->Bind(commandBuffer, currentFrame);
+        obj->Draw(commandBuffer);
+    }
 
     renderpass->EndRenderPass(commandBuffer);
 
@@ -189,10 +199,10 @@ void Renderer::RecordCommandBuffer(RHI::ICommandBuffer* commandBuffer, uint32_t 
 
 void Renderer::UpdateUniformBuffers(const void* data, size_t size)
 {
-    //for (auto& ctx : contexts)
-    //{
-    //    ctx->materialInstance->uniformBuffers[currentFrame]->Update(data, size);
-    //}
+    for (auto& ctx : renderedInstances)
+    {
+        ctx->materialInstance->GetFrameBuffers()[currentFrame]->Update(data, size);
+    }
 }
 
 RHI::IPipeline* Renderer::CompilePipeline(RHI::IShader* vert, RHI::IShader* frag, RHI::IPipeline* pipeline, RHI::IDescriptorSetLayout* descriptorSetLayout)
@@ -234,19 +244,19 @@ Material* Renderer::CreateMaterial(const char* _vertPath, const char* _fragPath,
     return mat;
 }
 
-//MaterialInstance* Renderer::CreateMaterialInstance(Material* mat)
-//{
-//    LOG(logTemp, LogRenderer, "Create Material Instance...");
-//    std::vector<RHI::IBuffer*> ubos;
-//    for (uint32_t i = 0; i < swapchain->GetFrameCount(); i++)
-//    {
-//        RHI::IBuffer* ubo = rhi->CreateBuffer();
-//        ubo->CreateBuffer(device, commandPool, RHI::BufferType::UniformBuffer, nullptr, mat->GetUniformBufferSize());
-//        ubos.push_back(ubo);
-//    }
-//
-//    return new MaterialInstance(mat, std::move(ubos));
-//}
+MaterialInstance* Renderer::CreateMaterialInstance(Material& mat)
+{
+    LOG(logTemp, LogRenderer, "Create Material Instance...");
+    std::vector<RHI::IBuffer*> ubos;
+    for (uint32_t i = 0; i < swapchain->GetFrameCount(); i++)
+    {
+        RHI::IBuffer* ubo = rhi->CreateBuffer();
+        ubo->CreateBuffer(device, commandPool, RHI::BufferType::UniformBuffer, nullptr, (uint32_t)mat.GetUniformBufferSize());
+        ubos.push_back(ubo);
+    }
+
+    return new MaterialInstance(mat, std::move(ubos));
+}
 
 Mesh* Renderer::CreateMesh(const std::vector<Vertex>& vertex, const std::vector<uint16_t>& index)
 {
@@ -290,19 +300,15 @@ void Renderer::DestroyMaterial(Material* mat)
     delete mat;
 }
 
-//void Renderer::DestroyMaterialInstance(MaterialInstance* instance)
-//{
-//    for (auto& ubo : instance->uniformBuffers)
-//    {
-//        ubo->DestroyBuffer(device);
-//        delete ubo;
-//    }
-//    for (auto& ds : instance->descriptorSets)
-//    {
-//        delete ds;
-//    }
-//    delete instance;
-//}
+void Renderer::DestroyMaterialInstance(MaterialInstance* instance)
+{
+    for (auto& ubo : instance->GetFrameBuffers())
+    {
+        ubo->DestroyBuffer(device);
+        delete ubo;
+    }
+    delete instance;
+}
 
 void Renderer::CreateFrameResources()
 {
@@ -315,38 +321,38 @@ void Renderer::CreateFrameResources()
     descriptorPool = rhi->CreateDescriptorPool();
 }
 
-//RHI::Context* Renderer::CreateContext(const RHI::ContextCreateInfo& info)
-//{
-//    LOG(logTemp, LogRenderer, "Create Context...");
-//    if (info.mesh == nullptr || info.materialInstance == nullptr)
-//    {
-//        LOG(logError, LogRenderer, "Context Creating failed, ContextInfo Mesh or Material not Set");
-//        return nullptr;
-//    }
-//
-//    RHI::Context* context = new RHI::Context();
-//
-//    context->materialInstance = info.materialInstance;
-//    context->mesh = info.mesh;
-//
-//    contexts.push_back(context);
-//    return context;
-//}
+RHI::Objet* Renderer::CreateContext(const RHI::ContextCreateInfo& info)
+{
+    LOG(logTemp, LogRenderer, "Create Context...");
+    if (info.mesh == nullptr || info.materialInstance == nullptr)
+    {
+        LOG(logError, LogRenderer, "Context Creating failed, ContextInfo Mesh or Material not Set");
+        return nullptr;
+    }
+
+    RHI::Objet* context = new RHI::Objet();
+
+    context->materialInstance = info.materialInstance;
+    context->mesh = info.mesh;
+
+    renderedInstances.push_back(context);
+    return context;
+}
 
 void Renderer::Finalize()
 {
     LOG(logInfo, LogRenderer, "Finalize all Context DescriptorSet...");
-    descriptorPool->CreateDescriptorPool(device, swapchain->GetFrameCount() * /*contexts.size()*/0);
+    descriptorPool->CreateDescriptorPool(device, swapchain->GetFrameCount() * renderedInstances.size());
 
-    //for (auto& context : contexts)
-    //{
-    //    for (uint32_t i = 0; i < swapchain->GetFrameCount(); i++)
-    //    {
-    //        RHI::IDescriptorSet* ds = rhi->CreateDescriptorSet();
-    //        ds->CreateDescriptorSets(device, context->materialInstance->material->GetDescriptorSetLayout(), descriptorPool, context->materialInstance->GetUniformBuffer(i));
-    //        context->materialInstance->descriptorSets.push_back(ds);
-    //    }
-    //}
+    for (auto& context : renderedInstances)
+    {
+        for (uint32_t i = 0; i < swapchain->GetFrameCount(); i++)
+        {
+            RHI::IDescriptorSet* ds = rhi->CreateDescriptorSet();
+            ds->CreateDescriptorSets(device, context->materialInstance->GetParentMaterial().GetDescriptorSetLayout(), descriptorPool, context->materialInstance->GetFrameBuffers()[i]);
+            context->descriptorSets.push_back(ds);
+        }
+    }
 }
 
 void Renderer::DrawFrame()
@@ -387,12 +393,12 @@ void Renderer::DrawFrame()
     currentFrame = (currentFrame + 1) % swapchain->GetFrameCount();
 }
 
-//void RHI::Context::Bind(RHI::ICommandBuffer* cmd, uint32_t frameIndex) const
-//{
-//    materialInstance->GetMaterial()->GetPipeline()->Bind(cmd);
-//    mesh->GetVertexBuffer()->Bind(cmd);
-//    mesh->GetIndexBuffer()->Bind(cmd);
-//    materialInstance->GetDescriptorSet(frameIndex)->Bind(cmd, materialInstance->GetMaterial()->GetPipeline());
-//}
-//
-//void RHI::Context::Draw(RHI::ICommandBuffer* cmd) const { cmd->DrawIndex(mesh->GetIndexCount()); }
+void RHI::Objet::Bind(RHI::ICommandBuffer* cmd, uint32_t frameIndex) const
+{
+    materialInstance->GetParentMaterial().GetPipeline()->Bind(cmd);
+    mesh->GetMesh()->GetVertexBuffer()->Bind(cmd);
+    mesh->GetMesh()->GetIndexBuffer()->Bind(cmd);
+    descriptorSets[frameIndex]->Bind(cmd, materialInstance->GetParentMaterial().GetPipeline());
+}
+
+void RHI::Objet::Draw(RHI::ICommandBuffer* cmd) const { cmd->DrawIndex(mesh->GetMesh()->GetIndexCount()); }

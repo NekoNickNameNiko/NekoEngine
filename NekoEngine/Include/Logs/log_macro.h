@@ -18,8 +18,8 @@ namespace Logger
         Logger::Log(__FILENAME__, __LINE__, Level, Category, ##__VA_ARGS__); \
     } while (0)
 
-#define DECLARE_LOG_CATEGORY_EXTERN(Name) extern Logger::LogCategory Name;
+#define DECLARE_LOG_CATEGORY_EXTERN(Name) extern const Logger::LogCategory Name;
 
-#define DEFINE_LOG_CATEGORY(Name) Logger::LogCategory Name{ #Name, true, nullptr };
+#define DEFINE_LOG_CATEGORY(Name) const Logger::LogCategory Name{ #Name, true, nullptr };
 
-#define DEFINE_LOG_CATEGORY_WITH_COLOR(Name, Color) Logger::LogCategory Name{ #Name, true, Color };
+#define DEFINE_LOG_CATEGORY_WITH_COLOR(Name, Color) const Logger::LogCategory Name{ #Name, true, Color };

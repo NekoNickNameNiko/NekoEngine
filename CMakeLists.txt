@@ -11,6 +11,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(NEKO_BIN_OUTPUT_DIR "${CMAKE_BINARY_DIR}/Bin/")
 
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Log directory at configuration-time
 message("[${CMAKE_PROJECT_NAME}]: Output directory: ${NEKO_BIN_OUTPUT_DIR}")
@@ -152,7 +153,7 @@ if(NOT EXISTS ${IMGUI_DIR} OR IMGUI_CONTENT_COUNT EQUAL 0)
 else()
     message(STATUS "Using local ImGui")
 endif()
-    
+
 add_library(imgui STATIC
      ${CMAKE_SOURCE_DIR}/Libraries/ImGui/imgui.cpp
      ${CMAKE_SOURCE_DIR}/Libraries/ImGui/imgui_draw.cpp
@@ -174,7 +175,7 @@ target_link_libraries(imgui PUBLIC Vulkan::Vulkan SDL2::SDL2)
 # Definitions for ImGui
 target_compile_definitions(imgui
     PUBLIC
-        IMGUI_IMPL_VULKAN_LOADER_GLAD 
+        IMGUI_IMPL_VULKAN_LOADER_GLAD
 )
 
 message(STATUS "ImGui created successfully")
@@ -244,22 +245,32 @@ message("")
 # Create Convenience Interface for All Dependencies
 add_library(third_party INTERFACE)
 
-target_include_directories(third_party INTERFACE
+target_include_directories(third_party SYSTEM INTERFACE
     ${CMAKE_SOURCE_DIR}/Libraries/SDL2/include
     ${CMAKE_SOURCE_DIR}/Libraries/SDL2_image/include
     ${CMAKE_SOURCE_DIR}/Libraries/Math/Source/include
-    ${CMAKE_SOURCE_DIR}/Libraries/CppTrace/include    
+    ${CMAKE_SOURCE_DIR}/Libraries/CppTrace/include
     ${CMAKE_SOURCE_DIR}/Libraries/Volk
     ${CMAKE_SOURCE_DIR}/Libraries
 )
 
-target_link_libraries(third_party INTERFACE    
-    Toolbox    
+target_link_libraries(third_party INTERFACE
+    Toolbox
     volk
     SDL2::SDL2
     SDL2_image
     cpptrace::cpptrace
-) 
+)
+
+# Enable clang-tidy if available
+find_program(CLANG_TIDY_EXE NAMES clang-tidy)
+
+if(CLANG_TIDY_EXE)
+    set(CMAKE_CXX_CLANG_TIDY
+        ${CLANG_TIDY_EXE};
+        --config-file=${CMAKE_SOURCE_DIR}/.clang-tidy)
+endif()
+
 # Engine project
 message("")
 message(STATUS "Adding Engine project...")

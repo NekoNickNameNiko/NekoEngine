@@ -1,4 +1,7 @@
 #pragma once
+
+#include <vector>
+
 #include <RHI/Vulkan/vulkan_pch.h>
 #include <RHI/Include/i_instance.h>
 

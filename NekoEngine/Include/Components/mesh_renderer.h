@@ -14,7 +14,7 @@ class MeshRenderer
 
         Mesh* GetMesh() const { return m_Mesh; }
 
-        void SetMaterial(MaterialInstance* material) { m_Material = material; }
+        void SetMaterialInstance(MaterialInstance* material) { m_Material = material; }
 
         MaterialInstance* GetMaterial() const { return m_Material; }
 

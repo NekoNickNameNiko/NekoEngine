@@ -14,7 +14,7 @@ namespace RHI
         public:
 
             SurfaceVulkan() = default;
-            ~SurfaceVulkan() override;
+            ~SurfaceVulkan() = default;
             void CreateSurface(IInstance* _instance, void* _window) override;
             void DestroySurface(IInstance* _instance) override;
 

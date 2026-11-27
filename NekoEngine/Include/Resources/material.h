@@ -9,31 +9,59 @@ namespace RHI
 
 class Material
 {
-        RHI::IPipeline* pipeline;
-        RHI::IDescriptorSetLayout* descriptorSetLayout;
-        RHI::IShader* vertexShader;
-        RHI::IShader* fragmentShader;
-        size_t uniformBufferSize;
+
+    private:
+
+        RHI::IPipeline* m_pipeline;
+
+        RHI::IDescriptorSetLayout* m_descriptorSetLayout;
+
+        RHI::IShader* m_vertexShader;
+        RHI::IShader* m_fragmentShader;
+
+        size_t m_uniformBufferSize;
 
     public:
 
-        void SetPipeline(RHI::IPipeline* _p) { pipeline = _p; }
+        bool b_needUpdate = false;
 
-        void SetVertexShader(RHI::IShader* _vs) { vertexShader = _vs; }
+        void SetPipeline(RHI::IPipeline* _p)
+        {
+            m_pipeline = _p;
+            b_needUpdate = true;
+        }
 
-        void SetFragmentShader(RHI::IShader* _fs) { fragmentShader = _fs; }
-        
-        void SetDescriptorSetLayout(RHI::IDescriptorSetLayout* _layout) { descriptorSetLayout = _layout; }
+        void SetVertexShader(RHI::IShader* _vs)
+        {
+            m_vertexShader = _vs;
+            b_needUpdate = true;
+        }
 
-        void SetUniformBufferSize(size_t _size) { uniformBufferSize = _size; }
+        void SetFragmentShader(RHI::IShader* _fs)
+        {
+            m_fragmentShader = _fs;
+            b_needUpdate = true;
+        }
 
-        RHI::IPipeline* GetPipeline() { return pipeline; }
+        void SetDescriptorSetLayout(RHI::IDescriptorSetLayout* _layout)
+        {
+            m_descriptorSetLayout = _layout;
+            b_needUpdate = true;
+        }
 
-        RHI::IShader* GetVertexShader() { return vertexShader; }
+        void SetUniformBufferSize(size_t _size)
+        {
+            m_uniformBufferSize = _size;
+            b_needUpdate = true;
+        }
 
-        RHI::IShader* GetFragmentShader() { return fragmentShader; }
+        RHI::IPipeline* GetPipeline() { return m_pipeline; }
 
-        RHI::IDescriptorSetLayout* GetDescriptorSetLayout() { return descriptorSetLayout; }
+        RHI::IShader* GetVertexShader() { return m_vertexShader; }
 
-        size_t GetUniformBufferSize() const { return uniformBufferSize; }
+        RHI::IShader* GetFragmentShader() { return m_fragmentShader; }
+
+        RHI::IDescriptorSetLayout* GetDescriptorSetLayout() { return m_descriptorSetLayout; }
+
+        size_t GetUniformBufferSize() const { return m_uniformBufferSize; }
 };

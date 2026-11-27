@@ -14,7 +14,6 @@ file(GLOB_RECURSE NEKO_ENGINE_EDITOR_HEADERS
 )
 
 target_sources(NekoEngineEditor PRIVATE ${NEKO_ENGINE_EDITOR_SOURCES} ${NEKO_ENGINE_EDITOR_HEADERS})
-target_precompile_headers(NekoEngineEditor PRIVATE "Include/pch.h")
 
 set(buildDirectory NEKO_BIN_OUTPUT_DIR)
 # Include directories

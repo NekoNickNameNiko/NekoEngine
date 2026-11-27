@@ -13,3 +13,5 @@
 
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
+
+#include <Logs/log_macro.h>

@@ -4,11 +4,9 @@
 
 using namespace RHI;
 
-RHI::SurfaceVulkan::~SurfaceVulkan() {}
-
 void RHI::SurfaceVulkan::CreateSurface(IInstance* _instance, void* _window)
 {
-    if (!SDL_Vulkan_CreateSurface(static_cast<SDL_Window*>(_window), _instance->Get_API_Vulkan()->GetVulkanInstanceHandle(), &surface))
+    if (!(bool)SDL_Vulkan_CreateSurface(static_cast<SDL_Window*>(_window), _instance->Get_API_Vulkan()->GetVulkanInstanceHandle(), &surface))
     {
         throw std::runtime_error("failed to create window surface!");
     }
