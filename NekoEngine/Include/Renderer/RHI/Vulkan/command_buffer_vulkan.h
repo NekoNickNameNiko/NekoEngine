@@ -14,22 +14,30 @@ namespace RHI
 
         public:
 
+            explicit CommandBufferVulkan(class DeviceVulkan& _device, class CommandPoolVulkan& _commandPool);
             ~CommandBufferVulkan() = default;
-
-            void SetScissor(uint32_t x, uint32_t y, uint32_t width, uint32_t height)                      override;
-            void SetViewport(float x, float y, float width, float height, float minDepth, float maxDepth) override;
-
-            void DrawIndex(uint32_t indexCount) override;
-
-            void CreateCommandBuffer(IDevice* _device, ICommandPool* _commandPool) override;
-            void DestroyCommandBuffer(IDevice* _device) override;
 
             void Begin() override;
             void End() override;
             void Reset() override;
+            
+            void BeginRendering(const RenderingDesc& desc) override;
+            void EndRendering() override;
 
-            VkCommandBuffer& GetVulkanCommandBufferHandle() { return commandBuffer; }
+            void TransitionTexture(class ITexture* _texture, ResourceState _from, ResourceState _to) override;
 
-            virtual CommandBufferVulkan* Get_API_Vulkan() override { return this; }
+            void BindPipeline(class IPipeline* _pipeline) override;
+            void SetViewport(const RHI::Viewport& _viewport) override;
+            void SetScissor(const RHI::Rect& _rect) override;
+            void BindVertexBuffer(class IBuffer* _buffer, uint32_t _slot = 0, uint64_t _offset = 0) override;
+            void BindIndexBuffer(class IBuffer* _buffer, IndexType _type, uint64_t _offset = 0) override;
+            void BindDescriptorSet(class IDescriptorSet* _set, class IPipeline* _pipeline, uint32_t _setIndex = 0) override;
+            void Draw(uint32_t _vertexCount, uint32_t _instanceCount = 1) override;
+            void DrawIndexed(uint32_t _indexCount, uint32_t _instanceCount = 1) override;
+
+            VkCommandBuffer GetHandle() const
+            {
+                return commandBuffer;
+            }
     };
 } // namespace RHI

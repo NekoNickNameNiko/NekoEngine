@@ -12,25 +12,14 @@ namespace RHI
             VkPipeline       graphicsPipeline;
             VkPipelineLayout pipelineLayout;
 
-            RHI::IShader*    vertexShader;
-            RHI::IShader*    fragmentShader;
-
+            class DeviceVulkan& device;
         public:
-
+            explicit PipelineVulkan(class DeviceVulkan& _device , const GraphicsPipelineDesc& _graphicsPipelineDesc);
             ~PipelineVulkan() override;
 
-            void Bind(ICommandBuffer* commandBuffer) override;
+            VkPipeline GetGraphics() const { return graphicsPipeline; }
 
-            void CreatePipeline(IDevice* _device, IRenderPass* renderPass, ISwapchain* swapchain, IDescriptorSetLayout* descriptorSetLayout) override;
-            void DestroyPipeline(IDevice* _device) override;
-
-            void SetShader(IShader* vertexShader, IShader* fragmentShader) override;
-
-            PipelineVulkan* Get_API_Vulkan() override { return this; }
-
-            VkPipeline GetVulkanGraphicsPipeline() const { return graphicsPipeline; }
-
-            VkPipelineLayout GetVulkanPipelineLayout() const { return pipelineLayout; }
+            VkPipelineLayout GetLayout() const { return pipelineLayout; }
 
         private:
 

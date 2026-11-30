@@ -12,12 +12,12 @@ class Material
 
     private:
 
-        RHI::IPipeline* m_pipeline;
+        std::unique_ptr<RHI::IPipeline> m_pipeline;
 
         RHI::IDescriptorSetLayout* m_descriptorSetLayout;
 
-        RHI::IShader* m_vertexShader;
-        RHI::IShader* m_fragmentShader;
+        std::unique_ptr<RHI::IShader> m_vertexShader;
+        std::unique_ptr<RHI::IShader> m_fragmentShader;
 
         size_t m_uniformBufferSize;
 
@@ -25,21 +25,21 @@ class Material
 
         bool b_needUpdate = false;
 
-        void SetPipeline(RHI::IPipeline* _p)
+        void SetPipeline(std::unique_ptr<RHI::IPipeline> _p)
         {
-            m_pipeline = _p;
+            m_pipeline = std::move(_p);
             b_needUpdate = true;
         }
 
-        void SetVertexShader(RHI::IShader* _vs)
+        void SetVertexShader(std::unique_ptr<RHI::IShader> _vs)
         {
-            m_vertexShader = _vs;
+            m_vertexShader = std::move(_vs);
             b_needUpdate = true;
         }
 
-        void SetFragmentShader(RHI::IShader* _fs)
+        void SetFragmentShader(std::unique_ptr<RHI::IShader> _fs)
         {
-            m_fragmentShader = _fs;
+            m_fragmentShader = std::move(_fs);
             b_needUpdate = true;
         }
 
@@ -55,11 +55,11 @@ class Material
             b_needUpdate = true;
         }
 
-        RHI::IPipeline* GetPipeline() { return m_pipeline; }
+        RHI::IPipeline* GetPipeline() { return m_pipeline.get(); }
 
-        RHI::IShader* GetVertexShader() { return m_vertexShader; }
+        RHI::IShader* GetVertexShader() { return m_vertexShader.get(); }
 
-        RHI::IShader* GetFragmentShader() { return m_fragmentShader; }
+        RHI::IShader* GetFragmentShader() { return m_fragmentShader.get(); }
 
         RHI::IDescriptorSetLayout* GetDescriptorSetLayout() { return m_descriptorSetLayout; }
 

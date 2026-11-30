@@ -1,28 +1,25 @@
 #include <RHI/Vulkan/pipeline_vulkan.h>
 #include <RHI/Vulkan/shader_vulkan.h>
-#include <RHI/Vulkan/renderpass_vulkan.h>
 #include <RHI/Vulkan/device_vulkan.h>
 #include <RHI/Vulkan/swapchain_vulkan.h>
 #include <RHI/Vulkan/descriptor_set_layout_vulkan.h>
 #include <RHI/Vulkan/command_buffer_vulkan.h>
 #include <RHI/Include/i_type.h>
+#include <RHI/Vulkan/helper_vulkan.h>
 #include <Logs/log.h>
 #include <array>
 
 DEFINE_LOG_CATEGORY(LogRHIPipelineVulkan)
 
-RHI::PipelineVulkan::~PipelineVulkan() {}
-
-void RHI::PipelineVulkan::Bind(ICommandBuffer* commandBuffer)
+RHI::PipelineVulkan::PipelineVulkan(DeviceVulkan& _device, const GraphicsPipelineDesc& _graphDesc) : device(_device)
 {
-    vkCmdBindPipeline(commandBuffer->Get_API_Vulkan()->GetVulkanCommandBufferHandle(), VK_PIPELINE_BIND_POINT_GRAPHICS, graphicsPipeline);
-}
-
-void RHI::PipelineVulkan::CreatePipeline(IDevice* _device, IRenderPass* renderPass, ISwapchain* swapchain, IDescriptorSetLayout* descriptorSetLayout)
-{
-    if (vertexShader == nullptr || fragmentShader == nullptr) { LOG(logFatal, LogRHIPipelineVulkan, "Shaders must be set before creating the pipeline!"); }
+    if (_graphDesc.vertexShader == nullptr || _graphDesc.fragmentShader == nullptr)
+    {
+        LOG(logFatal, LogRHIPipelineVulkan, "Shaders must be set before creating the pipeline!");
+    }
     LOG(logTemp, LogRHIPipelineVulkan, "Creating graphics pipeline...");
-    VkPipelineShaderStageCreateInfo shaderStages[] = { vertexShader->Get_API_Vulkan()->GetVulkanShaderStageInfo(), fragmentShader->Get_API_Vulkan()->GetVulkanShaderStageInfo() };
+    VkPipelineShaderStageCreateInfo shaderStages[] = { Helper::As<ShaderVulkan>(_graphDesc.vertexShader)->GetVulkanShaderStageInfo(),
+                                                       Helper::As<ShaderVulkan>(_graphDesc.fragmentShader)->GetVulkanShaderStageInfo() };
 
     // Vertex input
     VkPipelineVertexInputStateCreateInfo vertexInputInfo{};
@@ -47,26 +44,6 @@ void RHI::PipelineVulkan::CreatePipeline(IDevice* _device, IRenderPass* renderPa
     inputAssembly.sType                  = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
     inputAssembly.topology               = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
     inputAssembly.primitiveRestartEnable = VK_FALSE;
-
-    // Viewports and scissors
-    VkViewport viewport{};
-    viewport.x        = 0.0f;
-    viewport.y        = 0.0f;
-    viewport.width    = (float)swapchain->Get_API_Vulkan()->GetVulkanSwapchainExtent().width;
-    viewport.height   = (float)swapchain->Get_API_Vulkan()->GetVulkanSwapchainExtent().height;
-    viewport.minDepth = 0.0f;
-    viewport.maxDepth = 1.0f;
-
-    VkRect2D scissor{};
-    scissor.offset = { 0, 0 };
-    scissor.extent = swapchain->Get_API_Vulkan()->GetVulkanSwapchainExtent();
-
-    VkPipelineViewportStateCreateInfo viewportState{};
-    viewportState.sType         = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
-    viewportState.viewportCount = 1;
-    viewportState.pViewports    = &viewport;
-    viewportState.scissorCount  = 1;
-    viewportState.pScissors     = &scissor;
 
     // Rasterizer
     VkPipelineRasterizationStateCreateInfo rasterizer{};
@@ -130,12 +107,22 @@ void RHI::PipelineVulkan::CreatePipeline(IDevice* _device, IRenderPass* renderPa
     pipelineLayoutInfo.sType          = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
     pipelineLayoutInfo.setLayoutCount = 1;
     // pipelineLayoutInfo.pushConstantRangeCount = 0;
-    pipelineLayoutInfo.pSetLayouts = &descriptorSetLayout->Get_API_Vulkan()->GetVulkanDescriptorSetLayoutHandle();
+    pipelineLayoutInfo.pSetLayouts = &Helper::As<DescriptorSetLayoutVulkan>(_graphDesc.layout)->GetHandle();
 
-    if (vkCreatePipelineLayout(_device->Get_API_Vulkan()->GetVulkanDeviceHandle(), &pipelineLayoutInfo, nullptr, &pipelineLayout) != VK_SUCCESS)
+    if (vkCreatePipelineLayout(device.GetHandle(), &pipelineLayoutInfo, nullptr, &pipelineLayout) != VK_SUCCESS)
     {
-        throw std::runtime_error("failed to create pipeline layout!");
+        LOG(logFatal, LogRHIPipelineVulkan, "Failed to create pipeline layout!");
     }
+
+    VkFormat colorFormat = Helper::ToVK(_graphDesc.colorFormats[0]);
+
+    VkPipelineRenderingCreateInfo renderingInfo{};
+    renderingInfo.sType                   = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
+    renderingInfo.pNext                   = VK_NULL_HANDLE;
+    renderingInfo.colorAttachmentCount    = 1;
+    renderingInfo.pColorAttachmentFormats = &colorFormat;
+    renderingInfo.depthAttachmentFormat   = Helper::ToVK(_graphDesc.depthFormat); // depth_format , TODO : Use desc for that
+    renderingInfo.stencilAttachmentFormat = Helper::ToVK(_graphDesc.stencilFormat);
 
     VkGraphicsPipelineCreateInfo pipelineInfo{};
     pipelineInfo.sType      = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
@@ -144,35 +131,30 @@ void RHI::PipelineVulkan::CreatePipeline(IDevice* _device, IRenderPass* renderPa
 
     pipelineInfo.pVertexInputState   = &vertexInputInfo;
     pipelineInfo.pInputAssemblyState = &inputAssembly;
-    pipelineInfo.pViewportState      = &viewportState;
+    pipelineInfo.pViewportState      = VK_NULL_HANDLE; // Viewport is dynamics
     pipelineInfo.pRasterizationState = &rasterizer;
     pipelineInfo.pMultisampleState   = &multisampling;
     pipelineInfo.pDepthStencilState  = nullptr; // Optional
     pipelineInfo.pColorBlendState    = &colorBlending;
     pipelineInfo.pDynamicState       = &dynamicState;
     pipelineInfo.layout              = pipelineLayout;
-    pipelineInfo.renderPass          = renderPass->Get_API_Vulkan()->GetVulkanRenderPassHandle();
-    pipelineInfo.subpass             = 0;
-    pipelineInfo.basePipelineHandle  = VK_NULL_HANDLE; // Optional
-    pipelineInfo.basePipelineIndex   = -1;             // Optional
+    pipelineInfo.pNext               = &renderingInfo;
+    pipelineInfo.renderPass          = VK_NULL_HANDLE;
+    // pipelineInfo.renderPass          = renderPass->Get_API_Vulkan()->GetVulkanRenderPassHandle(); // depreciated
+    pipelineInfo.subpass            = 0;
+    pipelineInfo.basePipelineHandle = VK_NULL_HANDLE; // Optional
+    pipelineInfo.basePipelineIndex  = -1;             // Optional
 
-    if (vkCreateGraphicsPipelines(_device->Get_API_Vulkan()->GetVulkanDeviceHandle(), VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &graphicsPipeline) != VK_SUCCESS)
+    if (vkCreateGraphicsPipelines(device.GetHandle(), VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &graphicsPipeline) != VK_SUCCESS)
     {
-        throw std::runtime_error("failed to create graphics pipeline!");
+        LOG(logFatal, LogRHIPipelineVulkan, "Failed to create graphics pipeline!");
     }
 }
 
-void RHI::PipelineVulkan::DestroyPipeline(IDevice* _device)
+RHI::PipelineVulkan::~PipelineVulkan()
 {
-    vkDestroyPipeline(_device->Get_API_Vulkan()->GetVulkanDeviceHandle(), graphicsPipeline, nullptr);
-    vkDestroyPipelineLayout(_device->Get_API_Vulkan()->GetVulkanDeviceHandle(), pipelineLayout, nullptr);
-}
-
-void RHI::PipelineVulkan::SetShader(IShader* vertexShader, IShader* fragmentShader)
-{
-    if (vertexShader == nullptr || fragmentShader == nullptr) { throw std::runtime_error("Shaders must be set before creating the pipeline!"); }
-    this->vertexShader   = vertexShader;
-    this->fragmentShader = fragmentShader;
+    vkDestroyPipeline(device.GetHandle(), graphicsPipeline, nullptr);
+    vkDestroyPipelineLayout(device.GetHandle(), pipelineLayout, nullptr);
 }
 
 VkVertexInputBindingDescription RHI::PipelineVulkan::GetBindingDescription()

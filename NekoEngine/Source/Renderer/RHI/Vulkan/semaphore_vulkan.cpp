@@ -4,15 +4,21 @@
 
 DEFINE_LOG_CATEGORY(LogRHISemaphoreVulkan)
 
-void RHI::SemaphoreVulkan::CreateSemaphoreA(IDevice* _device)
+RHI::SemaphoreVulkan::SemaphoreVulkan(DeviceVulkan& _device)
+    :device(_device)
 {
     VkSemaphoreCreateInfo semaphoreInfo{};
     semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
 
-    if (vkCreateSemaphore(_device->Get_API_Vulkan()->GetVulkanDeviceHandle(), &semaphoreInfo, nullptr, &semaphore) != VK_SUCCESS)
+    if (vkCreateSemaphore(device.GetHandle(), &semaphoreInfo, nullptr, &semaphore) != VK_SUCCESS)
     {
         LOG(logFatal, LogRHISemaphoreVulkan, "Failed to create semaphore!");
     }
+    LOG(logInfo, LogRHISemaphoreVulkan, "Created semaphore");
 }
 
-void RHI::SemaphoreVulkan::DestroySemaphore(IDevice* _device) { vkDestroySemaphore(_device->Get_API_Vulkan()->GetVulkanDeviceHandle(), semaphore, nullptr); }
+RHI::SemaphoreVulkan::~SemaphoreVulkan()
+{
+    vkDestroySemaphore(device.GetHandle(), semaphore, nullptr);
+    LOG(logInfo, LogRHISemaphoreVulkan, "Destroy semaphore");
+}

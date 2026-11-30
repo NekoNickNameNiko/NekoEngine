@@ -1,14 +1,16 @@
 #include <RHI/Vulkan/shader_vulkan.h>
 #include <RHI/Vulkan/device_vulkan.h>
+#include <RHI/Vulkan/helper_vulkan.h>
 #include <stdexcept>
 #include <fstream>
 
-RHI::ShaderVulkan::~ShaderVulkan() {}
+DEFINE_LOG_CATEGORY(LogRHIShaderVulkan)
 
-void RHI::ShaderVulkan::CreateShader(IDevice* _device, const char* _shaderPath, ShaderType _type)
+RHI::ShaderVulkan::ShaderVulkan(DeviceVulkan& _device, const char* _shaderPath, ShaderType _type)
+    : device(_device)
 {
     std::vector<char> shaderCode = ReadFile(_shaderPath);
-    shaderModule = CreateShaderModule(_device, shaderCode);
+    shaderModule = CreateShaderModule(shaderCode);
 
     shaderStageInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
     if (_type == ShaderType::Vertex)
@@ -23,7 +25,10 @@ void RHI::ShaderVulkan::CreateShader(IDevice* _device, const char* _shaderPath, 
     shaderStageInfo.pName = "main";
 }
 
-void RHI::ShaderVulkan::DestroyShader(IDevice* _device) { vkDestroyShaderModule(_device->Get_API_Vulkan()->GetVulkanDeviceHandle(), shaderModule, nullptr); }
+RHI::ShaderVulkan::~ShaderVulkan()
+{
+    vkDestroyShaderModule(device.GetHandle(), shaderModule, nullptr);
+}
 
 std::vector<char> RHI::ShaderVulkan::ReadFile(const std::string& filename)
 {
@@ -31,10 +36,10 @@ std::vector<char> RHI::ShaderVulkan::ReadFile(const std::string& filename)
 
     if (!file.is_open())
     {
-        throw std::runtime_error("failed to open file!");
+        LOG(logFatal, LogRHIShaderVulkan,"failed to open file!")
     }
 
-    size_t fileSize = (size_t)file.tellg();
+    size_t            fileSize = (size_t)file.tellg();
     std::vector<char> buffer(fileSize);
 
     file.seekg(0);
@@ -45,15 +50,15 @@ std::vector<char> RHI::ShaderVulkan::ReadFile(const std::string& filename)
     return buffer;
 }
 
-VkShaderModule RHI::ShaderVulkan::CreateShaderModule(IDevice* _device, const std::vector<char>& code)
+VkShaderModule RHI::ShaderVulkan::CreateShaderModule(const std::vector<char>& code)
 {
     VkShaderModuleCreateInfo createInfo{};
-    createInfo.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
+    createInfo.sType    = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
     createInfo.codeSize = code.size();
-    createInfo.pCode = reinterpret_cast<const uint32_t*>(code.data());
+    createInfo.pCode    = reinterpret_cast<const uint32_t*>(code.data());
 
     VkShaderModule shaderModule;
-    if (vkCreateShaderModule(_device->Get_API_Vulkan()->GetVulkanDeviceHandle(), &createInfo, nullptr, &shaderModule) != VK_SUCCESS)
+    if (vkCreateShaderModule(device.GetHandle(), &createInfo, nullptr, &shaderModule) != VK_SUCCESS)
     {
         throw std::runtime_error("failed to create shader module!");
     }

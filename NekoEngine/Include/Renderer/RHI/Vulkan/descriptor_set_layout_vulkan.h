@@ -2,6 +2,7 @@
 
 #include <RHI/Vulkan/vulkan_pch.h>
 #include <RHI/Include/i_descriptor_set_layout.h>
+#include <RHI/Include/i_type.h>
 
 DECLARE_LOG_CATEGORY_EXTERN(LogRHIDescriptorSetLayoutVulkan)
 
@@ -11,15 +12,11 @@ namespace RHI
     {
             VkDescriptorSetLayout descriptorSetLayout;
 
+            class DeviceVulkan& device;
         public:
+            DescriptorSetLayoutVulkan(class DeviceVulkan& _device, const DescriptorSetLayoutDesc& _desc);
             ~DescriptorSetLayoutVulkan() override;
 
-            void CreateDescriptorSetLayout(IDevice* _device) override;
-
-            void DestroyDescriptorSetLayout(IDevice* _device) override;
-
-            DescriptorSetLayoutVulkan* Get_API_Vulkan() override { return this; }
-
-            VkDescriptorSetLayout& GetVulkanDescriptorSetLayoutHandle() { return descriptorSetLayout; }
+            VkDescriptorSetLayout& GetHandle() { return descriptorSetLayout; }
     };
 }

@@ -1,6 +1,8 @@
 #pragma once
 
 #include <matrix4.h>
+#include <vector>
+
 using namespace Math;
 
 #ifdef FORCE_ALIGNED_TYPES
@@ -15,29 +17,186 @@ using namespace Math;
 
 struct Vertex
 {
-    Vector2 pos;
-    Vector3 color;
+        Vector2 pos;
+        Vector3 color;
 };
 
 struct UniformBufferObject
 {
-    ALIGN16 Matrix4 model;
-    ALIGN16 Matrix4 view;
-    ALIGN16 Matrix4 proj;
+        ALIGN16 Matrix4 model;
+        ALIGN16 Matrix4 view;
+        ALIGN16 Matrix4 proj;
 };
 
 namespace RHI
 {
-  enum class Result
-  {
-    Success,
-    NeedResize,
-    Error
-  };
+    enum class Result
+    {
+        Success,
+        NeedResize,
+        Error
+    };
 
-  enum class RHI_API
-  {
-    Vulkan,
-    None
-  };
+    enum class RHI_API
+    {
+        Vulkan,
+        None
+    };
+
+    enum class Format
+    {
+        Undefined,
+
+        // color 8 bits
+        RGBA8_UNORM,
+        RGBA8_SRGB,
+        BGRA8_UNORM,
+        BGRA8_SRGB,
+
+        // HDR / data
+        RGBA16_FLOAT,
+        RGBA32_FLOAT,
+        R8_UNORM,
+        RG8_UNORM,
+        R16_FLOAT,
+        R32_FLOAT,
+
+        // depth
+        D32_FLOAT,
+        D24_UNORM_S8_UINT,
+        D32_FLOAT_S8_UINT
+    };
+
+    enum class DescriptorType
+    {
+        UniformBuffer,
+        StorageBuffer,
+        CombinedImageSampler,
+        Sampler,
+        SampledImage
+    };
+
+    enum class ShaderStage : uint32_t
+    {
+        Vertex   = 1 << 0,
+        Fragment = 1 << 1,
+        Compute  = 1 << 2,
+        All      = 0xFFFFFFFF
+    };
+
+    enum class BufferType
+    {
+        Undefined,
+        VertexBuffer,
+        IndexBuffer,
+        UniformBuffer
+    };
+
+    struct BufferDesc
+    {
+            BufferType  type = BufferType::Undefined;
+            const void* data = nullptr;
+            uint32_t    size = 0;
+    };
+
+    enum class ShaderType
+    {
+        Vertex,
+        Fragment,
+        Undefined
+    };
+
+    struct Viewport
+    {
+            float x, y;
+            float width, height;
+            float minDepth, maxDepth;
+    };
+
+    struct Rect
+    {
+            uint32_t x, y;
+            uint32_t width, height;
+    };
+
+    enum class IndexType : int
+    {
+        U16 = 0,
+        U32
+    };
+
+    enum class ResourceState
+    {
+        Undefined,
+        RenderTarget,
+        Present
+    };
+
+    struct DescriptorBinding
+    {
+            uint32_t       binding = 0;
+            DescriptorType type    = DescriptorType::UniformBuffer;
+            uint32_t       count   = 1;
+            ShaderStage    stages  = ShaderStage::All;
+
+            bool operator==(const DescriptorBinding& _other) const
+            {
+                return binding == _other.binding || type == _other.type || count == _other.count || stages == _other.stages;
+            }
+
+            bool operator!=(const DescriptorBinding& _other) const
+            {
+                return binding != _other.binding || type != _other.type || count != _other.count || stages != _other.stages;
+            }
+    };
+
+    struct DescriptorSetLayoutDesc
+    {
+            std::vector<DescriptorBinding> bindings;
+
+            bool operator==(const DescriptorSetLayoutDesc& _other) const
+            {
+                if (bindings.size() != _other.bindings.size())
+                    return false;
+                for (size_t i = 0; i < bindings.size(); ++i)
+                {
+                    if (bindings[i] != _other.bindings[i])
+                        return false;
+                }
+                return true;
+            };
+    };
+
+    inline void HashCombine(size_t& seed, size_t v)
+    {
+        seed ^= v + 0x9e3779b97f4a7c15ull + (seed << 6) + (seed >> 2);
+    }
+
+    struct DescriptorSetLayoutDescHash
+    {
+            size_t operator()(const DescriptorSetLayoutDesc& d) const
+            {
+                size_t h = 0;
+                for (const auto& b : d.bindings)
+                {
+                    HashCombine(h, b.binding);
+                    HashCombine(h, static_cast<size_t>(b.type));
+                    HashCombine(h, b.count);
+                    HashCombine(h, static_cast<size_t>(b.stages));
+                }
+                return h;
+            }
+    };
+
+    struct GraphicsPipelineDesc
+    {
+            class IShader*              vertexShader;
+            class IShader*              fragmentShader;
+            class IDescriptorSetLayout* layout;
+            std::vector<Format>         colorFormats;
+            Format                      depthFormat   = Format::Undefined;
+            Format                      stencilFormat = Format::Undefined;
+            // VertexLayout vertexLayout;
+            // TODO : blend, depth test, cull mode, topologie...
+    };
 } // namespace RHI

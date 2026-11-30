@@ -6,34 +6,27 @@
 #include <RHI/Vulkan/buffer_vulkan.h>
 #include <RHI/Vulkan/command_buffer_vulkan.h>
 #include <RHI/Vulkan/pipeline_vulkan.h>
+#include <RHI/Vulkan/helper_vulkan.h>
 #include <RHI/Include/i_type.h>
 #include <Logs/log.h>
 
 DEFINE_LOG_CATEGORY(LogRHIDescriptorSetVulkan)
 
-RHI::DescriptorSetVulkan::~DescriptorSetVulkan() {}
-
-void RHI::DescriptorSetVulkan::Bind(ICommandBuffer* _commandBuffer, IPipeline* _pipeline)
-{
-    vkCmdBindDescriptorSets(
-        _commandBuffer->Get_API_Vulkan()->GetVulkanCommandBufferHandle(), VK_PIPELINE_BIND_POINT_GRAPHICS, _pipeline->Get_API_Vulkan()->GetVulkanPipelineLayout(), 0, 1, &descriptorSet, 0, nullptr);
-}
-
-void RHI::DescriptorSetVulkan::CreateDescriptorSets(IDevice* _device, IDescriptorSetLayout* _layout, IDescriptorPool* _pool, IBuffer* _uniformBuffer)
+RHI::DescriptorSetVulkan::DescriptorSetVulkan(DeviceVulkan& _device, IDescriptorSetLayout* _layout, IDescriptorPool* _pool, IBuffer* _uniformBuffer) : device(_device)
 {
     LOG(logTemp, LogRHIDescriptorSetVulkan, "Create descriptor sets !");
-    VkDescriptorSetLayout layoutHandle = _layout->Get_API_Vulkan()->GetVulkanDescriptorSetLayoutHandle();
+    VkDescriptorSetLayout layoutHandle = Helper::As<DescriptorSetLayoutVulkan>(_layout)->GetHandle();
 
     VkDescriptorSetAllocateInfo allocInfo{};
     allocInfo.sType              = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-    allocInfo.descriptorPool     = _pool->Get_API_Vulkan()->GetVulkanDescriptorPoolHandle();
+    allocInfo.descriptorPool     = Helper::As<DescriptorPoolVulkan>(_pool)->GetHandle();
     allocInfo.descriptorSetCount = 1;
     allocInfo.pSetLayouts        = &layoutHandle;
 
-    vkAllocateDescriptorSets(_device->Get_API_Vulkan()->GetVulkanDeviceHandle(), &allocInfo, &descriptorSet);
+    vkAllocateDescriptorSets(device.GetHandle(), &allocInfo, &descriptorSet);
 
     VkDescriptorBufferInfo bufferInfo{};
-    bufferInfo.buffer = _uniformBuffer->Get_API_Vulkan()->GetVulkanBufferHandle();
+    bufferInfo.buffer = Helper::As<BufferVulkan>(_uniformBuffer)->GetHandle();
     bufferInfo.offset = 0;
     bufferInfo.range  = sizeof(UniformBufferObject);
 
@@ -46,7 +39,9 @@ void RHI::DescriptorSetVulkan::CreateDescriptorSets(IDevice* _device, IDescripto
     descriptorWrite.descriptorCount = 1;
     descriptorWrite.pBufferInfo     = &bufferInfo;
 
-    vkUpdateDescriptorSets(_device->Get_API_Vulkan()->GetVulkanDeviceHandle(), 1, &descriptorWrite, 0, nullptr);
+    vkUpdateDescriptorSets(device.GetHandle(), 1, &descriptorWrite, 0, nullptr);
 }
 
-void RHI::DescriptorSetVulkan::DestroyDescriptorSets(IDevice* _device) {}
+RHI::DescriptorSetVulkan::~DescriptorSetVulkan()
+{
+}

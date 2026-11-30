@@ -11,17 +11,16 @@ namespace RHI
     {
             VkSemaphore semaphore = VK_NULL_HANDLE;
 
+            class DeviceVulkan& device;
         public:
 
-            SemaphoreVulkan()           = default;
-            ~SemaphoreVulkan() override = default;
+            explicit SemaphoreVulkan(DeviceVulkan& _device);
+            ~SemaphoreVulkan() override;
 
-            void CreateSemaphoreA(IDevice* _device) override;
-            void DestroySemaphore(IDevice* _device) override;
-
-            SemaphoreVulkan* Get_API_Vulkan() override { return this; }
-
-            VkSemaphore* GetVulkanSemaphoreHandle() { return &semaphore; }
+            VkSemaphore GetHandle()
+            {
+                return semaphore;
+            }
     };
 
 } // namespace RHI

@@ -28,34 +28,66 @@ namespace RHI
             QueueVulkan             presentQueue;
             SwapChainSupportDetails swapchainSupportData;
 
+            std::unique_ptr<class InstanceVulkan> instance;
+
         public:
 
-            DeviceVulkan() = default;
+            explicit DeviceVulkan(void* window);
             ~DeviceVulkan() override;
 
-            Result Submit(ICommandBuffer* _cmdBuffer, ISemaphore* wait, ISemaphore* signal, IFence* _fence) override;
-            Result Present(ISwapchain* _swapchain, ISemaphore* wait, uint32_t imageIndex) override;
+            Result Submit(ICommandBuffer* _cmdBuffer, ISwapchain* _swapchain, IFence* _fence) override;
+
+            std::unique_ptr<ISwapchain>           CreateSwapchain(void* _window) override;
+            std::unique_ptr<ICommandPool>         CreateCommandPool() override;
+            std::unique_ptr<IFence>               CreateFence(bool _signaled) override;
+            std::unique_ptr<IPipeline>            CreatePipeline(const struct GraphicsPipelineDesc& _graphicsPipelineDesc) override;
+            std::unique_ptr<IDescriptorPool>      CreateDescriptorPool(uint32_t _maxSets) override;
+            std::unique_ptr<IDescriptorSet>       CreateDescriptorSet(IDescriptorSetLayout* _layout, IDescriptorPool* _pool, IBuffer* _uniformBuffer) override;
+            std::unique_ptr<IDescriptorSetLayout> CreateDescriptorSetLayout(const DescriptorSetLayoutDesc& _desc) override;
+            std::unique_ptr<IBuffer>              CreateBuffer(ICommandPool* _commandPool, BufferDesc& _bufferDesc) override;
+            std::unique_ptr<IShader>              CreateShader(const char* _shaderPath, ShaderType _type) override;
 
             void WaitIdle() override;
 
-            void CreateDevice(IInstance* _instance, ISurface* _surface) override;
-            void DestroyDevice() override;
+            VkDevice GetHandle() const
+            {
+                return device;
+            }
 
-            DeviceVulkan* Get_API_Vulkan() override { return this; }
+            class InstanceVulkan& GetInstanceHandle() const
+            {
+                return *instance;
+            }
 
-            VkDevice GetVulkanDeviceHandle() const { return device; }
+            VkPhysicalDevice GetPhysicalDeviceHandle() const
+            {
+                return m_physicalDevice;
+            }
 
-            VkPhysicalDevice GetVulkanPhysicalDeviceHandle() const { return m_physicalDevice; }
+            SwapChainSupportDetails GetVulkanDeviceSwapchainData() const
+            {
+                return swapchainSupportData;
+            }
 
-            SwapChainSupportDetails GetVulkanDeviceSwapchainData() const { return swapchainSupportData; }
+            VkQueue GetGraphicsQueueHandle() const
+            {
+                return graphicsQueueHandle;
+            }
 
-            VkQueue GetVulkanGraphicsQueueHandle() const { return graphicsQueueHandle; }
+            VkQueue GetVulkanPresentQueueHandle() const
+            {
+                return presentQueueHandle;
+            }
 
-            VkQueue GetVulkanPresentQueueHandle() const { return presentQueueHandle; }
+            uint32_t GetGraphicsQueue()
+            {
+                return graphicsQueue.GetQueue().value();
+            }
 
-            uint32_t GetGraphicsQueue() { return graphicsQueue.GetQueue().value(); }
-
-            uint32_t GetPresentQueue() { return presentQueue.GetQueue().value(); }
+            uint32_t GetPresentQueue()
+            {
+                return presentQueue.GetQueue().value();
+            }
 
         private:
 

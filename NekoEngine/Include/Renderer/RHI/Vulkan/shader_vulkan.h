@@ -2,33 +2,39 @@
 
 #include <RHI/Vulkan/vulkan_pch.h>
 #include <RHI/Include/i_shader.h>
+#include <RHI/Include/i_type.h>
+
+DECLARE_LOG_CATEGORY_EXTERN(LogRHIShaderVulkan)
 
 namespace RHI
 {
-	class ShaderVulkan : public IShader
-	{
-		VkPipelineShaderStageCreateInfo shaderStageInfo;
-		VkShaderModule                  shaderModule;
+    class ShaderVulkan : public IShader
+    {
+            VkPipelineShaderStageCreateInfo shaderStageInfo;
+            VkShaderModule                  shaderModule;
 
-	public:
+            class DeviceVulkan& device;
 
-		~ShaderVulkan() override;
+        public:
 
-		void CreateShader(IDevice* _device, const char* _shaderPath, ShaderType) override;
+            explicit ShaderVulkan(class DeviceVulkan& _device, const char* _shaderPath, ShaderType _type);
+            ~ShaderVulkan() override;
 
-		void DestroyShader(IDevice* _device) override;
+            VkPipelineShaderStageCreateInfo GetVulkanShaderStageInfo() const
+            {
+                return shaderStageInfo;
+            }
 
-		ShaderVulkan* Get_API_Vulkan() override { return this; }
+            VkShaderModule GetVulkanShaderModule() const
+            {
+                return shaderModule;
+            }
 
-		VkPipelineShaderStageCreateInfo GetVulkanShaderStageInfo() const { return shaderStageInfo; }
+        private:
 
-		VkShaderModule GetVulkanShaderModule() const { return shaderModule; }
+            std::vector<char> ReadFile(const std::string& filename);
 
-	private:
-
-		std::vector<char> ReadFile(const std::string& filename);
-
-		VkShaderModule CreateShaderModule(IDevice* _device, const std::vector<char>& code);
-	};
+            VkShaderModule CreateShaderModule(const std::vector<char>& code);
+    };
 
 } // namespace RHI

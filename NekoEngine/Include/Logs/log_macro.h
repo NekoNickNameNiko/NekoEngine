@@ -16,7 +16,7 @@ namespace Logger
     do                                                                  \
     {                                                                   \
         Logger::Log(__FILENAME__, __LINE__, Level, Category, ##__VA_ARGS__); \
-    } while (0)
+    } while (0);
 
 #define DECLARE_LOG_CATEGORY_EXTERN(Name) extern const Logger::LogCategory Name;
 

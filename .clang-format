@@ -5,6 +5,7 @@ Standard: Latest
 
 BreakBeforeBraces: Allman
 
+DerivePointerAlignment: false
 PointerAlignment: Left
 ColumnLimit: 200
 IndentWidth: 4
@@ -15,7 +16,24 @@ IndentCaseLabels: true
 IndentCaseBlocks: true
 IndentAccessModifiers: true
 
-AllowShortFunctionsOnASingleLine: true
+AlignArrayOfStructures: Left
+
+AlignConsecutiveAssignments:
+    Enabled: true
+    AcrossEmptyLines: false
+    AcrossComments: false
+    AlignCompound: false
+    PadOperators: true
+
+AlignConsecutiveDeclarations:
+    Enabled: true
+    AcrossEmptyLines: false
+    AcrossComments: false
+    AlignFunctionPointers: true
+    AlignCompound: false
+    PadOperators: true
+
+AllowShortFunctionsOnASingleLine: false
 AllowShortIfStatementsOnASingleLine: false
 AllowShortLoopsOnASingleLine: false
 

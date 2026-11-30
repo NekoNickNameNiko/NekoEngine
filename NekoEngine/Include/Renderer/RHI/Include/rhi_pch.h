@@ -15,3 +15,9 @@
 #include <SDL.h>
 
 #include <Logs/log_macro.h>
+
+#include <RHI/Include/helper.h>
+
+#include <memory>
+
+static constexpr auto FRAMES_IN_FLIGHT = 2; // TODO : Expose this later

@@ -1,9 +1,12 @@
 #pragma once
 
 #include <vector>
+#include <array>
+#include <unordered_map>
 
 #include <RHI/Include/i_type.h>
 #include <RHI/Include/i_render_hardware_interface.h>
+#include <RHI/Include/rhi_pch.h>
 #include <Logs/log_macro.h>
 
 DECLARE_LOG_CATEGORY_EXTERN(LogRenderer)
@@ -15,78 +18,90 @@ class MaterialInstance;
 
 namespace RHI
 {
-	struct Objet
-	{
-		MaterialInstance* materialInstance;
-		MeshRenderer* mesh;
-		std::vector<RHI::IDescriptorSet*> descriptorSets;
+    class IDevice;
+    class ISwapchain;
 
-		void Bind(RHI::ICommandBuffer* cmd, uint32_t frameIndex) const;
+    struct Objet
+    {
+            MaterialInstance*                 materialInstance;
+            MeshRenderer*                     meshRenderer;
+            std::vector<std::unique_ptr<RHI::IDescriptorSet>> descriptorSets;
 
-		void Draw(RHI::ICommandBuffer* cmd) const;
-	};
+            void Record(RHI::ICommandBuffer* cmd, uint32_t frameIndex) const;
+    };
 
-	struct ContextCreateInfo
-	{
-		MaterialInstance* materialInstance;
-		MeshRenderer* mesh;
-	};
+    struct ContextCreateInfo
+    {
+            MaterialInstance* materialInstance;
+            MeshRenderer*     mesh;
+    };
+
+    struct FrameContext
+    {
+            std::unique_ptr<RHI::ICommandPool>                pool;
+            std::vector<std::unique_ptr<RHI::ICommandBuffer>> cmdbuffers;
+            std::unique_ptr<RHI::IFence>                      inFlightFences;
+    };
+
+    class DescriptorLayoutCache
+    {
+            std::unordered_map<DescriptorSetLayoutDesc, std::unique_ptr<IDescriptorSetLayout>, DescriptorSetLayoutDescHash> layouts;
+
+        public:
+
+            class IDescriptorSetLayout* GetOrCreate(IDevice&, const DescriptorSetLayoutDesc&);
+    };
 } // namespace RHI
 
 class Renderer
 {
-	RHI::IRenderHardwareInterface* rhi;
-	RHI::IInstance* instance;
-	RHI::ISurface* surface;
-	RHI::IDevice* device;
-	RHI::ISwapchain* swapchain;
-	RHI::IRenderPass* renderpass;
-	std::vector<RHI::Objet*> renderedInstances;
-	std::vector<RHI::IFramebuffer*> framebuffers;
-	RHI::ICommandPool* commandPool;
-	std::vector<RHI::ICommandBuffer*> commandBuffers;
-	RHI::IDescriptorPool* descriptorPool;
-	std::vector<RHI::IFence*> inFlightFences;
-	std::vector<RHI::ISemaphore*> submit_semaphores;
-	std::vector<RHI::ISemaphore*> acquire_semaphores;
+        std::unique_ptr<RHI::IDevice>                   device;
+        std::unique_ptr<RHI::ISwapchain>                swapchain;
+        std::vector<RHI::Objet*>                        renderedInstances;
+        std::array<RHI::FrameContext, FRAMES_IN_FLIGHT> frameContext;
+        std::unique_ptr<RHI::IDescriptorPool>           descriptorPool;
+        RHI::DescriptorLayoutCache                      descriptorLayoutCache;
 
-	uint32_t currentFrame = 0;
-	bool framebufferResized = false;
+        std::unique_ptr<RHI::ICommandPool> globalCommandpool = nullptr; // Replace it by the framecontext pool
 
-	void* window;
+        uint32_t currentFrame       = 0;
+        bool     framebufferResized = false;
 
-public:
+        void* window;
 
-	void Init(void* _window, RHI::RHI_API _api);
+    public:
 
-	void Finalize();
-	void DrawFrame();
+        void Init(void* _window, RHI::RHI_API _api);
 
-	void WaitIdle();
+        void Finalize();
+        void DrawFrame();
 
-	// Resize
-	void OnResize() { framebufferResized = true; }
+        void WaitIdle();
 
-	void CleanupFrames();
-	void RecreateFrames();
+        // Resize
+        void OnResize()
+        {
+            framebufferResized = true;
+        }
 
-	void Shutdown();
-	void UpdateUniformBuffers(const void* data, size_t size);
+        void RecreateFrames();
 
-	// Resources
+        void Shutdown();
+        void UpdateUniformBuffers(const void* data, size_t size);
 
-	RHI::Objet* CreateContext(const RHI::ContextCreateInfo& info);
-	RHI::IPipeline* CompilePipeline(RHI::IShader* vert, RHI::IShader* frag, RHI::IPipeline* pipeline, RHI::IDescriptorSetLayout* descriptorSetLayout);
-	Mesh* CreateMesh(const std::vector<Vertex>& vertices, const std::vector<uint16_t>& indices);
-	Material* CreateMaterial(const char* vertPath, const char* fragPath, size_t _uniformBufferSize);
-	MaterialInstance* CreateMaterialInstance(Material& mat);
+        // Resources
 
-	void DestroyMesh(Mesh* mesh);
-	void DestroyMaterial(Material* mat);
-	void DestroyMaterialInstance(MaterialInstance* instance);
+        //RHI::Objet*       CreateContext(const RHI::ContextCreateInfo& info);
+        //Mesh*             CreateMesh(const std::vector<Vertex>& vertices, const std::vector<uint16_t>& indices);
+        //Material*         CreateMaterial(const char* vertPath, const char* fragPath, size_t _uniformBufferSize);
+        //MaterialInstance* CreateMaterialInstance(Material& mat);
 
-private:
+        //void DestroyMesh(Mesh* mesh);
+        //void DestroyMaterial(Material* mat);
+        //void DestroyMaterialInstance(MaterialInstance* instance);
 
-	void RecordCommandBuffer(RHI::ICommandBuffer* cmd, uint32_t imageIndex);
-	void CreateFrameResources(); // framebuffers, commandbuffers, semaphores, fences
+    private:
+
+        void RecordCommandBuffer(RHI::ICommandBuffer* cmd);
+        void CreateFrameResources(); // framebuffers, commandbuffers, semaphores, fences
 };

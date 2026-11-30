@@ -11,18 +11,18 @@ namespace RHI
     {
             VkFence fence = VK_NULL_HANDLE;
 
+            class DeviceVulkan& device;
+
         public:
 
-            FenceVulkan()           = default;
-            ~FenceVulkan() override = default;
+            explicit FenceVulkan(class DeviceVulkan& _device, bool _signaled = true);
+            ~FenceVulkan() override;
+            void WaitForFence() override;
+            void ResetFence() override;
 
-            void CreateFence(IDevice* _device) override;
-            void DestroyFence(IDevice* _device) override;
-            void WaitForFence(IDevice* _device) override;
-            void ResetFence(IDevice* _device) override;
-
-            FenceVulkan* Get_API_Vulkan() override { return this; }
-
-            VkFence GetVulkanFenceHandle() const { return fence; }
+            VkFence GetVulkanFenceHandle() const
+            {
+                return fence;
+            }
     };
 } // namespace RHI

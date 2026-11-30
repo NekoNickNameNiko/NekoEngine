@@ -4,18 +4,31 @@
 
 DEFINE_LOG_CATEGORY(LogRHIFenceVulkan)
 
-void RHI::FenceVulkan::CreateFence(IDevice* _device)
+RHI::FenceVulkan::FenceVulkan(DeviceVulkan& _device, bool _signaled)
+    : device(_device)
 {
     LOG(logTemp, LogRHIFenceVulkan, "Create Fence!");
     VkFenceCreateInfo fenceInfo{};
     fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
-    fenceInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
+    fenceInfo.flags = _signaled; // Default true
 
-    if (vkCreateFence(_device->Get_API_Vulkan()->GetVulkanDeviceHandle(), &fenceInfo, nullptr, &fence) != VK_SUCCESS) { LOG(logFatal, LogRHIFenceVulkan, "Failed to create fence!"); }
+    if (vkCreateFence(device.GetHandle(), &fenceInfo, nullptr, &fence) != VK_SUCCESS)
+    {
+        LOG(logFatal, LogRHIFenceVulkan, "Failed to create fence!");
+    }
 }
 
-void RHI::FenceVulkan::DestroyFence(IDevice* _device) { vkDestroyFence(_device->Get_API_Vulkan()->GetVulkanDeviceHandle(), fence, nullptr); }
+RHI::FenceVulkan::~FenceVulkan()
+{
+    vkDestroyFence(device.GetHandle(), fence, nullptr);
+}
 
-void RHI::FenceVulkan::WaitForFence(IDevice* _device) { vkWaitForFences(_device->Get_API_Vulkan()->GetVulkanDeviceHandle(), 1, &fence, VK_TRUE, UINT64_MAX); }
+void RHI::FenceVulkan::WaitForFence()
+{
+    vkWaitForFences(device.GetHandle(), 1, &fence, VK_TRUE, UINT64_MAX);
+}
 
-void RHI::FenceVulkan::ResetFence(IDevice* _device) { vkResetFences(_device->Get_API_Vulkan()->GetVulkanDeviceHandle(), 1, &fence); }
+void RHI::FenceVulkan::ResetFence()
+{
+    vkResetFences(device.GetHandle(), 1, &fence);
+}

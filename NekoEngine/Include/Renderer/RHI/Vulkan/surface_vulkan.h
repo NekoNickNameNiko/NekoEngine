@@ -1,22 +1,20 @@
 #pragma once
 
-#include <RHI/Include/i_surface.h>
 #include <RHI/Vulkan/vulkan_pch.h>
 
 DECLARE_LOG_CATEGORY_EXTERN(LogSurfaceVulkan)
 
 namespace RHI
 {
-    class SurfaceVulkan : public ISurface
+    class SurfaceVulkan
     {
             VkSurfaceKHR surface = VK_NULL_HANDLE;
 
+            class InstanceVulkan& instance;
         public:
 
-            SurfaceVulkan() = default;
-            ~SurfaceVulkan() = default;
-            void CreateSurface(IInstance* _instance, void* _window) override;
-            void DestroySurface(IInstance* _instance) override;
+            explicit SurfaceVulkan(class InstanceVulkan& _instance, void* _window);
+            ~SurfaceVulkan();
 
             VkSurfaceKHR GetVulkanSurfaceHandle() const { return surface; }
             virtual SurfaceVulkan* Get_API_Vulkan() { return this; }

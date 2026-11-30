@@ -1,15 +1,23 @@
 #include <RHI/Vulkan/surface_vulkan.h>
 #include <RHI/Vulkan/instance_vulkan.h>
 #include <stdexcept>
+#include <memory>
 
+DEFINE_LOG_CATEGORY(LogSurfaceVulkan)
 using namespace RHI;
 
-void RHI::SurfaceVulkan::CreateSurface(IInstance* _instance, void* _window)
+RHI::SurfaceVulkan::SurfaceVulkan(InstanceVulkan& _instance, void* _window)
+    : instance(_instance)
 {
-    if (!(bool)SDL_Vulkan_CreateSurface(static_cast<SDL_Window*>(_window), _instance->Get_API_Vulkan()->GetVulkanInstanceHandle(), &surface))
+    if (!(bool)SDL_Vulkan_CreateSurface(static_cast<SDL_Window*>(_window), instance.GetVulkanInstanceHandle(), &surface))
     {
-        throw std::runtime_error("failed to create window surface!");
+        LOG(logFatal, LogSurfaceVulkan, "failed to create window surface !")
     }
+    LOG(logInfo, LogSurfaceVulkan, "success to create window surface")
 }
 
-void RHI::SurfaceVulkan::DestroySurface(IInstance* _instance) { vkDestroySurfaceKHR(_instance->Get_API_Vulkan()->GetVulkanInstanceHandle(), surface, nullptr); }
+RHI::SurfaceVulkan::~SurfaceVulkan()
+{
+    vkDestroySurfaceKHR(instance.GetVulkanInstanceHandle(), surface, nullptr);
+    LOG(logInfo, LogSurfaceVulkan, "success to destroy window surface")
+}

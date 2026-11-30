@@ -1,12 +1,12 @@
 #include <RHI/Vulkan/command_pool_vulkan.h>
 #include <RHI/Vulkan/device_vulkan.h>
+#include <RHI/Vulkan/command_buffer_vulkan.h>
 #include <Logs/log.h>
 
 DEFINE_LOG_CATEGORY(LogCommandPoolVulkan)
 
-RHI::CommandPoolVulkan::~CommandPoolVulkan() {}
-
-void RHI::CommandPoolVulkan::CreateCommandPool(IDevice* _device)
+RHI::CommandPoolVulkan::CommandPoolVulkan(DeviceVulkan& _device)
+    :device(_device)
 {
     LOG(logTemp, LogCommandPoolVulkan, "Create command pool!");
     // VK_COMMAND_POOL_CREATE_TRANSIENT_BIT: Hint that command buffers are rerecorded with new commands very often (may change memory allocation behavior)
@@ -14,12 +14,25 @@ void RHI::CommandPoolVulkan::CreateCommandPool(IDevice* _device)
     VkCommandPoolCreateInfo poolInfo{};
     poolInfo.sType            = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
     poolInfo.flags            = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
-    poolInfo.queueFamilyIndex = _device->Get_API_Vulkan()->GetGraphicsQueue();
+    poolInfo.queueFamilyIndex = device.GetGraphicsQueue();
 
-    if (vkCreateCommandPool(_device->Get_API_Vulkan()->GetVulkanDeviceHandle(), &poolInfo, nullptr, &commandPool) != VK_SUCCESS)
+    if (vkCreateCommandPool(device.GetHandle(), &poolInfo, nullptr, &commandPool) != VK_SUCCESS)
     {
         LOG(logFatal, LogCommandPoolVulkan, "failed to create command pool!");
     }
 }
 
-void RHI::CommandPoolVulkan::DestroyCommandPool(IDevice* _device) { vkDestroyCommandPool(_device->Get_API_Vulkan()->GetVulkanDeviceHandle(), commandPool, nullptr); }
+RHI::CommandPoolVulkan::~CommandPoolVulkan()
+{
+    vkDestroyCommandPool(device.GetHandle(), commandPool, nullptr);
+}
+
+void RHI::CommandPoolVulkan::Reset()
+{
+    vkResetCommandPool(device.GetHandle(), commandPool, 0);
+}
+
+std::unique_ptr<class RHI::ICommandBuffer> RHI::CommandPoolVulkan::AllocateCommandBuffer()
+{
+    return std::make_unique<RHI::CommandBufferVulkan>(device,*this);
+}

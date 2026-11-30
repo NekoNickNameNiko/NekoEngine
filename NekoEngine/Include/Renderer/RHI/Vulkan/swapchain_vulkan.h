@@ -7,53 +7,98 @@ DECLARE_LOG_CATEGORY_EXTERN(LogRHISwapchainVulkan)
 
 namespace RHI
 {
-  class IDevice;
-  class IFramebuffer;
+    class SwapchainVulkan : public ISwapchain
+    {
+            struct RenderTarget
+            {
+                    VkImage                              image;
+                    VkImageView                          imageView;
+                    std::unique_ptr<class TextureVulkan> texture;
+            };
 
-  class SwapchainVulkan : public ISwapchain
-  {
-      struct RenderTarget
-      {
-	  VkImage image;
-	  VkImageView imageView;
-      };
+            VkSwapchainKHR            swapChain;
+            VkFormat                  swapChainImageFormat;
+            VkExtent2D                swapChainExtent;
+            std::vector<RenderTarget> renderTargets;
 
-      VkSwapchainKHR swapChain;
-      VkFormat swapChainImageFormat;
-      VkExtent2D swapChainExtent;
-      std::vector<RenderTarget> renderTargets;
+            // Used to create this swapchain
+            class DeviceVulkan&                  device;
+            std::unique_ptr<class SurfaceVulkan> surface;
 
-    public:
+            std::vector<class SemaphoreVulkan*> imageAvailable;
+            std::vector<class SemaphoreVulkan*> renderFinished;
 
-      SwapchainVulkan() = default;
-      ~SwapchainVulkan() = default;
+            int      currentFrame = 0;
+            uint32_t imageIndex   = 0;
 
-      Result AcquireNextImage(IDevice* _device, ISemaphore* _semaphore, uint32_t& _imageIndex) override;
+        public:
 
-      void CreateSwapchain(void* window, IDevice* _device, ISurface* _surface) override;
-      void DestroySwapchain(IDevice* _device) override;
+            explicit SwapchainVulkan(DeviceVulkan& _device, void* window);
+            ~SwapchainVulkan() override;
 
-      SwapchainVulkan* Get_API_Vulkan() override { return this; }
+            Result AcquireNextImage(int _frameIndex) override;
+            Result Present() override;
+            Result Resize(uint32_t _width, uint32_t _height) override;
 
-      VkSwapchainKHR GetVulkanSwapchainHandle() const { return swapChain; }
+            class ITexture* GetCurrentTexture() const override;
 
-      VkFormat GetVulkanSwapchainImageFormat() const { return swapChainImageFormat; }
+             class SemaphoreVulkan* GetAcquireSemaphore() const
+            {
+                 return imageAvailable[currentFrame];
+             }
 
-      VkExtent2D GetVulkanSwapchainExtent() const { return swapChainExtent; }
+            class SemaphoreVulkan* GetRenderFinishedSemaphore() const
+            {
+                return renderFinished[imageIndex];
+            }
 
-      uint32_t GetWidth() const override { return swapChainExtent.width; }
+            VkSwapchainKHR GetHandle() const
+            {
+                return swapChain;
+            }
 
-      uint32_t GetHeight() const override { return swapChainExtent.height; }
+            VkFormat GetImageFormat() const
+            {
+                return swapChainImageFormat;
+            }
 
-      uint32_t GetFrameCount() const override { return (uint32_t)renderTargets.size(); }
+            VkExtent2D GetExtent() const
+            {
+                return swapChainExtent;
+            }
 
-      RenderTarget* GetRenderTarget(uint32_t index) { return &renderTargets[index]; }
+            uint32_t GetWidth() const override
+            {
+                return swapChainExtent.width;
+            }
 
-    private:
+            uint32_t GetHeight() const override
+            {
+                return swapChainExtent.height;
+            }
 
-      VkSurfaceFormatKHR ChooseSwapSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& _availableFormats);
-      VkPresentModeKHR ChooseSwapPresentMode(const std::vector<VkPresentModeKHR>& _availablePresentModes);
-      VkExtent2D ChooseSwapExtent(void* _window, const VkSurfaceCapabilitiesKHR& _capabilities);
-      void CreateImageViews(IDevice* _device);
-  };
+            uint32_t GetFrameCount() const override
+            {
+                return (uint32_t)renderTargets.size();
+            }
+
+            RenderTarget* GetRenderTarget(uint32_t _index)
+            {
+                return &renderTargets[_index];
+            }
+
+            uint32_t GetImageIndex() const override
+            {
+                return imageIndex;
+            }
+
+        private:
+
+            VkSurfaceFormatKHR ChooseSwapSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& _availableFormats);
+            VkPresentModeKHR   ChooseSwapPresentMode(const std::vector<VkPresentModeKHR>& _availablePresentModes);
+            VkExtent2D         ChooseSwapExtent(void* _window, const VkSurfaceCapabilitiesKHR& _capabilities);
+            void               CreateImageViews();
+            void               CreateSemaphoreA();
+            void               CreateTexture();
+    };
 } // namespace RHI

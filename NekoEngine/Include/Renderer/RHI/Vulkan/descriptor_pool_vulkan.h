@@ -11,16 +11,12 @@ namespace RHI
     {
             VkDescriptorPool descriptorPool;
 
+            class DeviceVulkan& device;
         public:
 
-            DescriptorPoolVulkan() = default;
+            explicit DescriptorPoolVulkan(class DeviceVulkan& _device, uint32_t _maxSets);
             ~DescriptorPoolVulkan() override;
 
-            void CreateDescriptorPool(IDevice* _device, uint32_t _maxSets) override;
-            void DestroyDescriptorPool(IDevice* _device) override;
-
-            VkDescriptorPool GetVulkanDescriptorPoolHandle() const { return descriptorPool; }
-
-            DescriptorPoolVulkan* Get_API_Vulkan() override { return this; }
+            VkDescriptorPool GetHandle() const { return descriptorPool; }
     };
 } // namespace RHI

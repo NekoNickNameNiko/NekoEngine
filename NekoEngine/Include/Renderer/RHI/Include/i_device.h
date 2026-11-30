@@ -1,14 +1,19 @@
 #pragma once
 
+#include "i_type.h"
+
 namespace RHI
 {
-    class DeviceVulkan;
-    class IInstance;
-    class ISemaphore;
     class ISwapchain;
     class ICommandBuffer;
+    class ICommandPool;
     class IFence;
-    class ISurface;
+    class IPipeline;
+    class IBuffer;
+    class IDescriptorSetLayout;
+    class IDescriptorSet;
+    class IDescriptorPool;
+    class IShader;
 
     enum class Result;
 
@@ -18,14 +23,21 @@ namespace RHI
 
             virtual ~IDevice() = default;
 
-            virtual Result Submit(ICommandBuffer* _cmdbuffer, ISemaphore* wait, ISemaphore* signal, IFence*) = 0;
-            virtual Result Present(ISwapchain*, ISemaphore* wait, uint32_t imageIndex)            = 0;
+            virtual Result Submit(ICommandBuffer* _cmdBuffer, ISwapchain* _swapchain, IFence* _fence) = 0;
+
+            virtual std::unique_ptr<ISwapchain>           CreateSwapchain(void* _window)                                                                      = 0;
+            virtual std::unique_ptr<ICommandPool>         CreateCommandPool()                                                                                 = 0;
+            virtual std::unique_ptr<IFence>               CreateFence(bool _signaled = true)                                                                  = 0;
+            virtual std::unique_ptr<IPipeline>            CreatePipeline(const struct GraphicsPipelineDesc& _graphicsPipelineDesc)                            = 0;
+            virtual std::unique_ptr<IDescriptorPool>      CreateDescriptorPool(uint32_t _maxSets)                                                             = 0;
+            virtual std::unique_ptr<IDescriptorSet>       CreateDescriptorSet(IDescriptorSetLayout* _layout, IDescriptorPool* _pool, IBuffer* _uniformBuffer) = 0;
+            virtual std::unique_ptr<IDescriptorSetLayout> CreateDescriptorSetLayout(const DescriptorSetLayoutDesc& _desc)                                     = 0;
+            virtual std::unique_ptr<IBuffer>              CreateBuffer(ICommandPool* _commandPool, BufferDesc& _bufferDesc)                                   = 0;
+            virtual std::unique_ptr<IShader>              CreateShader(const char* _shaderPath, ShaderType _type)                                             = 0;
 
             virtual void WaitIdle() = 0;
-
-            virtual void CreateDevice(IInstance* _instance, ISurface* _surface) = 0;
-            virtual void DestroyDevice()                                        = 0;
-
-            virtual DeviceVulkan* Get_API_Vulkan() { return nullptr; }
     };
+
+    // Create device depend of the api choose
+    std::unique_ptr<IDevice> CreateDevice(RHI_API api, void* window);
 } // namespace RHI

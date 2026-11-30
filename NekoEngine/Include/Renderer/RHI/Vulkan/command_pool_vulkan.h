@@ -9,17 +9,17 @@ namespace RHI
 {
     class CommandPoolVulkan : public ICommandPool
     {
-            VkCommandPool commandPool;
+            VkCommandPool commandPool = VK_NULL_HANDLE;
 
+            class DeviceVulkan& device;
         public:
 
-            CommandPoolVulkan() = default;
+            explicit CommandPoolVulkan(DeviceVulkan& _device);
             ~CommandPoolVulkan() override;
-            void CreateCommandPool(IDevice* _device) override;
-            void DestroyCommandPool(IDevice* _device) override;
 
-            VkCommandPool& GetVulkanCommandPoolHandle() { return commandPool; }
+            void Reset() override;
+            std::unique_ptr<class RHI::ICommandBuffer> AllocateCommandBuffer() override;
 
-            CommandPoolVulkan* Get_API_Vulkan() override { return this; }
+            VkCommandPool GetHandle() const { return commandPool; }
     };
 } // namespace RHI

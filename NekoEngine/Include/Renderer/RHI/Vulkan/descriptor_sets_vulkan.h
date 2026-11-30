@@ -12,18 +12,16 @@ namespace RHI
 
             VkDescriptorSet descriptorSet;
 
+            class DeviceVulkan& device;
+
         public:
 
-            DescriptorSetVulkan() = default;
+            explicit DescriptorSetVulkan(class DeviceVulkan& _device, class IDescriptorSetLayout* _layout, class IDescriptorPool* _pool, class IBuffer* _uniformBuffer);
             ~DescriptorSetVulkan() override;
 
-            void Bind(ICommandBuffer* _commandBuffer, IPipeline* _pipeline) override;
-
-            void CreateDescriptorSets(IDevice* _device, IDescriptorSetLayout* _layout, IDescriptorPool* _pool, IBuffer* _uniformBuffer) override;
-            void DestroyDescriptorSets(IDevice* _device) override;
-
-            VkDescriptorSet& GetVulkanDescriptorSetHandle() { return descriptorSet; }
-
-            DescriptorSetVulkan* Get_API_Vulkan() override { return this; }
+            VkDescriptorSet& GetHandle()
+            {
+                return descriptorSet;
+            }
     };
 } // namespace RHI
