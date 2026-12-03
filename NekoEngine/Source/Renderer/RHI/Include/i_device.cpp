@@ -8,8 +8,10 @@ std::unique_ptr<RHI::IDevice> RHI::CreateDevice(RHI_API api, void* window)
     {
         case RHI_API::Vulkan:
             return std::make_unique<DeviceVulkan>(window);
+        case RHI_API::OpenGL:
+            return std::make_unique<DeviceVulkan>(window);
         case RHI_API::None:
-            return nullptr; // TODO : Doing opengl api
+            return nullptr;
     }
     return nullptr;
 }

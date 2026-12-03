@@ -10,7 +10,8 @@ file(GLOB_RECURSE NEKO_ENGINE_HEADERS CONFIGURE_DEPENDS
 # Project executable
 add_library(NekoEngine SHARED
     ${NEKO_ENGINE_SOURCES}
-    ${NEKO_ENGINE_HEADERS})
+    ${NEKO_ENGINE_HEADERS}
+)
 
 # Include directories
 target_include_directories(NekoEngine PUBLIC

@@ -41,6 +41,7 @@ namespace RHI
     enum class RHI_API
     {
         Vulkan,
+        OpenGL,
         None
     };
 

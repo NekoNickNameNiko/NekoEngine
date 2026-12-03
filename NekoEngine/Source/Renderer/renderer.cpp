@@ -38,6 +38,9 @@ void Renderer::Init(void* _window, RHI::RHI_API api)
                 }
             }
             break;
+        case RHI::RHI_API::OpenGL:
+            LOG(logInfo, LogRenderer, "Initializing OpenGL Renderer...")
+            break;
         case RHI::RHI_API::None:
             LOG(logFatal, LogRenderer, "No RHI API selected!")
             break;

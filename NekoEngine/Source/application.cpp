@@ -54,7 +54,7 @@ void Application::MainLoop()
 
     const std::vector<uint16_t> indices = { 0, 1, 2, 2, 3, 0 };
 
-    renderer.Init(window, RHI::RHI_API::Vulkan);
+    renderer.Init(window, RHI::RHI_API::OpenGL);
 
     // Init all resources
     //Mesh* mesh = renderer.CreateMesh(vertices, indices);
