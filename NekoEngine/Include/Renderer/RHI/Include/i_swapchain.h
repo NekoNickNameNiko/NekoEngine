@@ -21,7 +21,6 @@ namespace RHI
 
         virtual class ITexture* GetCurrentTexture() const = 0;
         virtual uint32_t GetFrameCount() const = 0;
-        virtual int      GetCurrentFrame() const = 0;
         virtual uint32_t GetImageIndex() const = 0;
 
         virtual uint32_t GetWidth() const = 0;

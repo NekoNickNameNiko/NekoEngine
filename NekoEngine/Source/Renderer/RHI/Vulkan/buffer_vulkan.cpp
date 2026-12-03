@@ -6,8 +6,6 @@
 #include <RHI/Vulkan/helper_vulkan.h>
 #include <Logs/log.h>
 
-// TODO: SPLIT UNIFORM BUFFER AND VERTEX INDEX BUFFER
-
 DEFINE_LOG_CATEGORY(LogRHIBufferVulkan)
 
 RHI::BufferVulkan::BufferVulkan(DeviceVulkan& _device, ICommandPool* _commandPool, BufferDesc& _bufferDesc) : device(_device), bufferDesc(_bufferDesc)

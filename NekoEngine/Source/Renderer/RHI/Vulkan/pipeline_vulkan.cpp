@@ -121,7 +121,7 @@ RHI::PipelineVulkan::PipelineVulkan(DeviceVulkan& _device, const GraphicsPipelin
     renderingInfo.pNext                   = VK_NULL_HANDLE;
     renderingInfo.colorAttachmentCount    = 1;
     renderingInfo.pColorAttachmentFormats = &colorFormat;
-    renderingInfo.depthAttachmentFormat   = Helper::ToVK(_graphDesc.depthFormat); // depth_format , TODO : Use desc for that
+    renderingInfo.depthAttachmentFormat   = Helper::ToVK(_graphDesc.depthFormat); // depth_format 
     renderingInfo.stencilAttachmentFormat = Helper::ToVK(_graphDesc.stencilFormat);
 
     VkGraphicsPipelineCreateInfo pipelineInfo{};

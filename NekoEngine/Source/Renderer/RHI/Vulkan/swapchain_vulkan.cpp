@@ -11,86 +11,25 @@
 
 DEFINE_LOG_CATEGORY(LogRHISwapchainVulkan)
 
-RHI::SwapchainVulkan::SwapchainVulkan(DeviceVulkan& _device, void* window) : device(_device)
+RHI::SwapchainVulkan::SwapchainVulkan(DeviceVulkan& _device, void* _window) : device(_device), window(_window)
 {
-    surface                                       = std::make_unique<SurfaceVulkan>(_device.GetInstanceHandle(), window);
-    RHI::SwapChainSupportDetails swapChainSupport = device.GetVulkanDeviceSwapchainData();
+    surface = std::make_unique<SurfaceVulkan>(_device.GetInstanceHandle(), window);
 
-    VkSurfaceFormatKHR surfaceFormat = ChooseSwapSurfaceFormat(swapChainSupport.formats);
-    VkPresentModeKHR   presentMode   = ChooseSwapPresentMode(swapChainSupport.presentModes);
-    VkExtent2D         extent        = ChooseSwapExtent(window, swapChainSupport.capabilities);
-
-    uint32_t imageCount = swapChainSupport.capabilities.minImageCount + 1;
-    if (swapChainSupport.capabilities.maxImageCount > 0 && imageCount > swapChainSupport.capabilities.maxImageCount)
+    if (CreateSwapchain(VK_NULL_HANDLE) == RHI::Result::Error)
     {
-        imageCount = swapChainSupport.capabilities.maxImageCount;
+        LOG(logFatal, LogRHISwapchainVulkan, "Swapchain create failure");
     }
-
-    VkSwapchainCreateInfoKHR createInfo{};
-    createInfo.sType   = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
-    createInfo.surface = surface->GetVulkanSurfaceHandle();
-
-    createInfo.minImageCount    = imageCount;
-    createInfo.imageFormat      = surfaceFormat.format;
-    createInfo.imageColorSpace  = surfaceFormat.colorSpace;
-    createInfo.imageExtent      = extent;
-    createInfo.imageArrayLayers = 1;
-    createInfo.imageUsage       = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
-
-    uint32_t queueFamilyIndices[] = { device.GetGraphicsQueue(), device.GetPresentQueue() };
-
-    if (device.GetGraphicsQueue() != device.GetPresentQueue())
-    {
-        createInfo.imageSharingMode      = VK_SHARING_MODE_CONCURRENT;
-        createInfo.queueFamilyIndexCount = 2;
-        createInfo.pQueueFamilyIndices   = queueFamilyIndices;
-    }
-    else
-    {
-        createInfo.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
-    }
-
-    createInfo.preTransform   = swapChainSupport.capabilities.currentTransform;
-    createInfo.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
-    createInfo.presentMode    = presentMode;
-    createInfo.clipped        = VK_TRUE;
-
-    createInfo.oldSwapchain = VK_NULL_HANDLE;
-
-    if (vkCreateSwapchainKHR(device.GetHandle(), &createInfo, nullptr, &swapChain) != VK_SUCCESS)
-    {
-        LOG(logFatal, LogRHISwapchainVulkan, "failed to create swap chain!")
-    }
-    std::vector<VkImage> images(imageCount);
-    vkGetSwapchainImagesKHR(device.GetHandle(), swapChain, &imageCount, images.data());
-
-    renderTargets.resize(imageCount);
-    for (size_t i = 0; i < imageCount; i++)
-    {
-        renderTargets[i].image = images[i];
-    }
-
-    swapChainImageFormat = surfaceFormat.format;
-    swapChainExtent      = extent;
-
-    CreateImageViews();
-    CreateTexture();
     CreateSemaphoreA();
 }
 
 RHI::SwapchainVulkan::~SwapchainVulkan()
 {
-    for (auto& rt : renderTargets)
-    {
-        vkDestroyImageView(device.GetHandle(), rt.imageView, nullptr);
-    }
-
     vkDestroySwapchainKHR(device.GetHandle(), swapChain, nullptr);
 }
 
 RHI::Result RHI::SwapchainVulkan::AcquireNextImage(int _frameIndex)
 {
-    currentFrame = _frameIndex;
+    currentFrame    = _frameIndex;
     VkResult result = vkAcquireNextImageKHR(device.GetHandle(), swapChain, UINT64_MAX, imageAvailable[_frameIndex]->GetHandle(), VK_NULL_HANDLE, &imageIndex);
 
     if (result == VK_ERROR_OUT_OF_DATE_KHR)
@@ -135,7 +74,23 @@ RHI::Result RHI::SwapchainVulkan::Present()
 RHI::Result RHI::SwapchainVulkan::Resize(uint32_t _width, uint32_t _height)
 {
     LOG(logTemp, LogRHISwapchainVulkan, "Resized : widghet", _width, ", new height :", _height)
-    return RHI::Result::Error;
+    if (_width == 0 || _height == 0)
+        return Result::Minimized;
+
+    device.WaitIdle();
+    VkSwapchainKHR old = swapChain;
+    if (CreateSwapchain(old) != RHI::Result::Success)
+    {
+        swapChain = old;
+    }
+    else
+    {
+        vkDestroySwapchainKHR(device.GetHandle(), old, nullptr);
+    }
+
+    // Reset image index
+    imageIndex = 0;
+    return RHI::Result::Success;
 }
 
 RHI::ITexture* RHI::SwapchainVulkan::GetCurrentTexture() const
@@ -143,9 +98,9 @@ RHI::ITexture* RHI::SwapchainVulkan::GetCurrentTexture() const
     return renderTargets[imageIndex].texture.get();
 }
 
-VkSurfaceFormatKHR RHI::SwapchainVulkan::ChooseSwapSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& availableFormats)
+VkSurfaceFormatKHR RHI::SwapchainVulkan::ChooseSwapSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& _availableFormats)
 {
-    for (const auto& availableFormat : availableFormats)
+    for (const auto& availableFormat : _availableFormats)
     {
         if (availableFormat.format == VK_FORMAT_B8G8R8A8_SRGB && availableFormat.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
         {
@@ -153,12 +108,12 @@ VkSurfaceFormatKHR RHI::SwapchainVulkan::ChooseSwapSurfaceFormat(const std::vect
         }
     }
 
-    return availableFormats[0];
+    return _availableFormats[0];
 }
 
-VkPresentModeKHR RHI::SwapchainVulkan::ChooseSwapPresentMode(const std::vector<VkPresentModeKHR>& availablePresentModes)
+VkPresentModeKHR RHI::SwapchainVulkan::ChooseSwapPresentMode(const std::vector<VkPresentModeKHR>& _availablePresentModes)
 {
-    for (const auto& availablePresentMode : availablePresentModes)
+    for (const auto& availablePresentMode : _availablePresentModes)
     {
         if (availablePresentMode == VK_PRESENT_MODE_MAILBOX_KHR)
         {
@@ -169,11 +124,11 @@ VkPresentModeKHR RHI::SwapchainVulkan::ChooseSwapPresentMode(const std::vector<V
     return VK_PRESENT_MODE_FIFO_KHR;
 }
 
-VkExtent2D RHI::SwapchainVulkan::ChooseSwapExtent(void* window, const VkSurfaceCapabilitiesKHR& capabilities)
+VkExtent2D RHI::SwapchainVulkan::ChooseSwapExtent(const VkSurfaceCapabilitiesKHR& _capabilities)
 {
-    if (capabilities.currentExtent.width != (std::numeric_limits<uint32_t>::max)())
+    if (_capabilities.currentExtent.width != (std::numeric_limits<uint32_t>::max)())
     {
-        return capabilities.currentExtent;
+        return _capabilities.currentExtent;
     }
 
     int width, height;
@@ -181,35 +136,99 @@ VkExtent2D RHI::SwapchainVulkan::ChooseSwapExtent(void* window, const VkSurfaceC
 
     VkExtent2D actualExtent = { static_cast<uint32_t>(width), static_cast<uint32_t>(height) };
 
-    actualExtent.width  = std::clamp(actualExtent.width, capabilities.minImageExtent.width, capabilities.maxImageExtent.width);
-    actualExtent.height = std::clamp(actualExtent.height, capabilities.minImageExtent.height, capabilities.maxImageExtent.height);
+    actualExtent.width  = std::clamp(actualExtent.width, _capabilities.minImageExtent.width, _capabilities.maxImageExtent.width);
+    actualExtent.height = std::clamp(actualExtent.height, _capabilities.minImageExtent.height, _capabilities.maxImageExtent.height);
 
     return actualExtent;
 }
 
-void RHI::SwapchainVulkan::CreateImageViews()
+RHI::Result RHI::SwapchainVulkan::CreateSwapchain(VkSwapchainKHR _oldSwapchain)
 {
-    for (size_t i = 0; i < renderTargets.size(); i++)
-    {
-        VkImageViewCreateInfo createInfo{};
-        createInfo.sType                           = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-        createInfo.image                           = renderTargets[i].image;
-        createInfo.viewType                        = VK_IMAGE_VIEW_TYPE_2D;
-        createInfo.format                          = swapChainImageFormat;
-        createInfo.components.r                    = VK_COMPONENT_SWIZZLE_IDENTITY;
-        createInfo.components.g                    = VK_COMPONENT_SWIZZLE_IDENTITY;
-        createInfo.components.b                    = VK_COMPONENT_SWIZZLE_IDENTITY;
-        createInfo.components.a                    = VK_COMPONENT_SWIZZLE_IDENTITY;
-        createInfo.subresourceRange.aspectMask     = VK_IMAGE_ASPECT_COLOR_BIT;
-        createInfo.subresourceRange.baseMipLevel   = 0;
-        createInfo.subresourceRange.levelCount     = 1;
-        createInfo.subresourceRange.baseArrayLayer = 0;
-        createInfo.subresourceRange.layerCount     = 1;
+    RHI::SwapChainSupportDetails swapChainSupport = device.QuerySwapChainSupport(surface->GetHandle());
 
-        if (vkCreateImageView(device.GetHandle(), &createInfo, nullptr, &renderTargets[i].imageView) != VK_SUCCESS)
-            throw std::runtime_error("failed to create image views!");
+    VkSurfaceFormatKHR surfaceFormat = ChooseSwapSurfaceFormat(swapChainSupport.formats);
+    VkPresentModeKHR   presentMode   = ChooseSwapPresentMode(swapChainSupport.presentModes);
+    VkExtent2D         extent        = ChooseSwapExtent(swapChainSupport.capabilities);
+
+    uint32_t imageCount = swapChainSupport.capabilities.minImageCount + 1;
+    if (swapChainSupport.capabilities.maxImageCount > 0 && imageCount > swapChainSupport.capabilities.maxImageCount)
+    {
+        imageCount = swapChainSupport.capabilities.maxImageCount;
     }
+
+    VkSwapchainCreateInfoKHR createInfo{};
+    createInfo.sType        = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
+    createInfo.surface      = surface->GetHandle();
+    createInfo.oldSwapchain = _oldSwapchain; // old swapchain , after resize
+
+    createInfo.minImageCount    = imageCount;
+    createInfo.imageFormat      = surfaceFormat.format;
+    createInfo.imageColorSpace  = surfaceFormat.colorSpace;
+    createInfo.imageExtent      = extent;
+    createInfo.imageArrayLayers = 1;
+    createInfo.imageUsage       = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+
+    uint32_t queueFamilyIndices[] = { device.GetGraphicsQueue(), device.GetPresentQueue() };
+
+    if (device.GetGraphicsQueue() != device.GetPresentQueue())
+    {
+        createInfo.imageSharingMode      = VK_SHARING_MODE_CONCURRENT;
+        createInfo.queueFamilyIndexCount = 2;
+        createInfo.pQueueFamilyIndices   = queueFamilyIndices;
+    }
+    else
+    {
+        createInfo.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
+    }
+
+    createInfo.preTransform   = swapChainSupport.capabilities.currentTransform;
+    createInfo.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
+    createInfo.presentMode    = presentMode;
+    createInfo.clipped        = VK_TRUE;
+
+    if (vkCreateSwapchainKHR(device.GetHandle(), &createInfo, nullptr, &swapChain) != VK_SUCCESS)
+    {
+        LOG(logError, LogRHISwapchainVulkan, "failed to create swap chain!")
+        return RHI::Result::Error;
+    }
+    std::vector<VkImage> images(imageCount);
+    vkGetSwapchainImagesKHR(device.GetHandle(), swapChain, &imageCount, images.data());
+
+    swapChainImageFormat = surfaceFormat.format;
+    swapChainExtent      = extent;
+
+    renderTargets.resize(imageCount);
+    for (size_t i = 0; i < imageCount; i++)
+    {
+        renderTargets[i].texture = std::make_unique<TextureVulkan>(device, images[i], swapChainExtent.width, swapChainExtent.height, Helper::FromVK(swapChainImageFormat));
+    }
+
+    return RHI::Result::Success;
 }
+
+// void RHI::SwapchainVulkan::CreateImageViews()
+//{
+//     for (size_t i = 0; i < renderTargets.size(); i++)
+//     {
+//         VkImageViewCreateInfo createInfo{};
+//         createInfo.sType                           = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
+//         createInfo.image                           = renderTargets[i].texture->GetImage();
+//         createInfo.viewType                        = VK_IMAGE_VIEW_TYPE_2D;
+//         createInfo.format                          = swapChainImageFormat;
+//         createInfo.components.r                    = VK_COMPONENT_SWIZZLE_IDENTITY;
+//         createInfo.components.g                    = VK_COMPONENT_SWIZZLE_IDENTITY;
+//         createInfo.components.b                    = VK_COMPONENT_SWIZZLE_IDENTITY;
+//         createInfo.components.a                    = VK_COMPONENT_SWIZZLE_IDENTITY;
+//         createInfo.subresourceRange.aspectMask     = VK_IMAGE_ASPECT_COLOR_BIT;
+//         createInfo.subresourceRange.baseMipLevel   = 0;
+//         createInfo.subresourceRange.levelCount     = 1;
+//         createInfo.subresourceRange.baseArrayLayer = 0;
+//         createInfo.subresourceRange.layerCount     = 1;
+//
+//         if (vkCreateImageView(device.GetHandle(), &createInfo, nullptr, &renderTargets[i].texture->GetView()) != VK_SUCCESS)
+//             throw std::runtime_error("failed to create image views!");
+//     }
+// }
 
 void RHI::SwapchainVulkan::CreateSemaphoreA()
 {
@@ -220,13 +239,5 @@ void RHI::SwapchainVulkan::CreateSemaphoreA()
     for (uint32_t i = 0; i < renderTargets.size(); i++)
     {
         renderFinished.push_back(new SemaphoreVulkan(device));
-    }
-}
-
-void RHI::SwapchainVulkan::CreateTexture()
-{
-    for (RenderTarget& t : renderTargets)
-    {
-        t.texture = std::make_unique<TextureVulkan>(device, t.image, swapChainExtent.width, swapChainExtent.height,Helper::FromVK(swapChainImageFormat));
     }
 }

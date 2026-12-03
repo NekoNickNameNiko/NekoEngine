@@ -34,6 +34,7 @@ namespace RHI
     {
         Success,
         NeedResize,
+        Minimized,
         Error
     };
 

@@ -26,18 +26,18 @@ namespace RHI
             VkQueue                 presentQueueHandle;
             QueueVulkan             graphicsQueue;
             QueueVulkan             presentQueue;
-            SwapChainSupportDetails swapchainSupportData;
 
             std::unique_ptr<class InstanceVulkan> instance;
+            void*                                 window;
 
         public:
 
-            explicit DeviceVulkan(void* window);
+            explicit DeviceVulkan(void* _window);
             ~DeviceVulkan() override;
 
             Result Submit(ICommandBuffer* _cmdBuffer, ISwapchain* _swapchain, IFence* _fence) override;
 
-            std::unique_ptr<ISwapchain>           CreateSwapchain(void* _window) override;
+            std::unique_ptr<ISwapchain>           CreateSwapchain() override;
             std::unique_ptr<ICommandPool>         CreateCommandPool() override;
             std::unique_ptr<IFence>               CreateFence(bool _signaled) override;
             std::unique_ptr<IPipeline>            CreatePipeline(const struct GraphicsPipelineDesc& _graphicsPipelineDesc) override;
@@ -64,17 +64,12 @@ namespace RHI
                 return m_physicalDevice;
             }
 
-            SwapChainSupportDetails GetVulkanDeviceSwapchainData() const
-            {
-                return swapchainSupportData;
-            }
-
             VkQueue GetGraphicsQueueHandle() const
             {
                 return graphicsQueueHandle;
             }
 
-            VkQueue GetVulkanPresentQueueHandle() const
+            VkQueue GetPresentQueueHandle() const
             {
                 return presentQueueHandle;
             }
@@ -89,16 +84,13 @@ namespace RHI
                 return presentQueue.GetQueue().value();
             }
 
+            SwapChainSupportDetails QuerySwapChainSupport(VkSurfaceKHR _surface) const;
+
         private:
 
             void PickPhysicalDevice(VkInstance instance, VkSurfaceKHR _surface);
-
             bool IsDeviceSuitable(VkSurfaceKHR _surface);
-
-            SwapChainSupportDetails QuerySwapChainSupport(VkPhysicalDevice device, VkSurfaceKHR _surface);
-
-            bool CheckDeviceExtensionSupport(VkPhysicalDevice device);
-
+            bool CheckDeviceExtensionSupport() const;
             void FindQueueFamilies(VkSurfaceKHR _surface);
     };
 } // namespace RHI

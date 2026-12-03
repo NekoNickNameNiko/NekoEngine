@@ -64,16 +64,14 @@ void Renderer::RecreateFrames()
     SDL_Vulkan_GetDrawableSize((SDL_Window*)window, &width, &height);
     while (width == 0 || height == 0)
     {
-        SDL_Vulkan_GetDrawableSize((SDL_Window*)window, &width, &height);
-
         SDL_Event event;
         SDL_WaitEvent(&event);
 
         if (event.type == SDL_QUIT)
             return;
-    }
 
-    device->WaitIdle();
+        SDL_Vulkan_GetDrawableSize((SDL_Window*)window, &width, &height);
+    }
 
     swapchain->Resize(width, height);
 }
@@ -82,14 +80,6 @@ void Renderer::Shutdown()
 {
     LOG(logInfo, LogRenderer, "Renderer Shutdown...")
 
-    // for (auto* obj : renderedInstances)
-    //{
-    //     for (auto* descriptorSet : obj->descriptorSets)
-    //     {
-    //         delete descriptorSet;
-    //     }
-    //     delete obj;
-    // }
     renderedInstances.clear();
     globalCommandpool.release();
     // 1. Sync objects
@@ -249,7 +239,7 @@ void Renderer::UpdateUniformBuffers(const void* data, size_t size)
 void Renderer::CreateFrameResources()
 {
     LOG(logInfo, LogRenderer, "Creating Frame Resource...")
-    swapchain         = device->CreateSwapchain(window);
+    swapchain         = device->CreateSwapchain();
     globalCommandpool = device->CreateCommandPool();
     for (auto& f : frameContext)
     {

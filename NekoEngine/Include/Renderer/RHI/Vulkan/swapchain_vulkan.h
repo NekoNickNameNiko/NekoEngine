@@ -11,8 +11,6 @@ namespace RHI
     {
             struct RenderTarget
             {
-                    VkImage                              image;
-                    VkImageView                          imageView;
                     std::unique_ptr<class TextureVulkan> texture;
             };
 
@@ -31,9 +29,11 @@ namespace RHI
             int      currentFrame = 0;
             uint32_t imageIndex   = 0;
 
+            void* window;
+
         public:
 
-            explicit SwapchainVulkan(DeviceVulkan& _device, void* window);
+            explicit SwapchainVulkan(DeviceVulkan& _device, void* _window);
             ~SwapchainVulkan() override;
 
             Result AcquireNextImage(int _frameIndex) override;
@@ -42,10 +42,10 @@ namespace RHI
 
             class ITexture* GetCurrentTexture() const override;
 
-             class SemaphoreVulkan* GetAcquireSemaphore() const
+            class SemaphoreVulkan* GetAcquireSemaphore() const
             {
-                 return imageAvailable[currentFrame];
-             }
+                return imageAvailable[currentFrame];
+            }
 
             class SemaphoreVulkan* GetRenderFinishedSemaphore() const
             {
@@ -96,9 +96,8 @@ namespace RHI
 
             VkSurfaceFormatKHR ChooseSwapSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& _availableFormats);
             VkPresentModeKHR   ChooseSwapPresentMode(const std::vector<VkPresentModeKHR>& _availablePresentModes);
-            VkExtent2D         ChooseSwapExtent(void* _window, const VkSurfaceCapabilitiesKHR& _capabilities);
-            void               CreateImageViews();
+            VkExtent2D         ChooseSwapExtent(const VkSurfaceCapabilitiesKHR& _capabilities);
+            Result             CreateSwapchain(VkSwapchainKHR oldSwapchain);
             void               CreateSemaphoreA();
-            void               CreateTexture();
     };
 } // namespace RHI

@@ -25,7 +25,7 @@ namespace RHI
 
             virtual Result Submit(ICommandBuffer* _cmdBuffer, ISwapchain* _swapchain, IFence* _fence) = 0;
 
-            virtual std::unique_ptr<ISwapchain>           CreateSwapchain(void* _window)                                                                      = 0;
+            virtual std::unique_ptr<ISwapchain>           CreateSwapchain()                                                                      = 0;
             virtual std::unique_ptr<ICommandPool>         CreateCommandPool()                                                                                 = 0;
             virtual std::unique_ptr<IFence>               CreateFence(bool _signaled = true)                                                                  = 0;
             virtual std::unique_ptr<IPipeline>            CreatePipeline(const struct GraphicsPipelineDesc& _graphicsPipelineDesc)                            = 0;

@@ -16,7 +16,7 @@ namespace RHI
             explicit SurfaceVulkan(class InstanceVulkan& _instance, void* _window);
             ~SurfaceVulkan();
 
-            VkSurfaceKHR GetVulkanSurfaceHandle() const { return surface; }
+            VkSurfaceKHR GetHandle() const { return surface; }
             virtual SurfaceVulkan* Get_API_Vulkan() { return this; }
     };
 } // namespace RHI
