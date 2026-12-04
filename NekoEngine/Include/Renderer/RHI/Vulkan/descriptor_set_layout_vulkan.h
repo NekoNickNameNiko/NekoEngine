@@ -1,22 +1,29 @@
 #pragma once
 
-#include <RHI/Vulkan/vulkan_pch.h>
+#include <RHI/Include/rhi_pch.h>
 #include <RHI/Include/i_descriptor_set_layout.h>
 #include <RHI/Include/i_type.h>
 
 DECLARE_LOG_CATEGORY_EXTERN(LogRHIDescriptorSetLayoutVulkan)
 
+struct VkDescriptorSetLayout_T;
+
 namespace RHI
 {
     class DescriptorSetLayoutVulkan : public IDescriptorSetLayout
     {
-            VkDescriptorSetLayout descriptorSetLayout;
+            VkDescriptorSetLayout_T* descriptorSetLayout;
 
             class DeviceVulkan& device;
+
         public:
+
             DescriptorSetLayoutVulkan(class DeviceVulkan& _device, const DescriptorSetLayoutDesc& _desc);
             ~DescriptorSetLayoutVulkan() override;
 
-            VkDescriptorSetLayout& GetHandle() { return descriptorSetLayout; }
+            VkDescriptorSetLayout_T* GetHandle()
+            {
+                return descriptorSetLayout;
+            }
     };
-}
+} // namespace RHI

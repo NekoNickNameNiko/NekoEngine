@@ -82,7 +82,8 @@ namespace RHI
         Vertex   = 1 << 0,
         Fragment = 1 << 1,
         Compute  = 1 << 2,
-        All      = 0xFFFFFFFF
+        All      = 0xFFFFFFFF,
+        None     = 0
     };
 
     enum class BufferType
@@ -105,6 +106,14 @@ namespace RHI
         Vertex,
         Fragment,
         Undefined
+    };
+
+    struct ShaderDesc
+    {
+            std::string entryPoint = "main";
+            std::string shaderPath;
+            ShaderStage stage = ShaderStage::None;
+            ShaderType type = ShaderType::Undefined;
     };
 
     struct Viewport

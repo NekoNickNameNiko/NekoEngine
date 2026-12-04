@@ -4,6 +4,7 @@
 #include <RHI/Vulkan/command_buffer_vulkan.h>
 #include <RHI/Include/i_type.h>
 #include <RHI/Vulkan/helper_vulkan.h>
+#include <RHI/Vulkan/vulkan_pch.h>
 #include <Logs/log.h>
 
 DEFINE_LOG_CATEGORY(LogRHIBufferVulkan)
@@ -35,7 +36,17 @@ void RHI::BufferVulkan::Update(const void* _data, size_t _size)
     memcpy(mapped, _data, _size);
 }
 
-void RHI::BufferVulkan::CreateBuffer(VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags properties, VkBuffer& buffer, VkDeviceMemory& bufferMemory)
+VkBuffer_T*& RHI::BufferVulkan::GetHandle()
+{
+    return handle;
+}
+
+VkDeviceMemory_T*& RHI::BufferVulkan::GetVulkanBufferMemory()
+{
+    return memory;
+}
+
+void RHI::BufferVulkan::CreateBuffer(uint64_t size, uint32_t usage, uint32_t properties, VkBuffer_T*& buffer, VkDeviceMemory_T*& bufferMemory)
 {
     VkBufferCreateInfo bufferInfo{};
     bufferInfo.sType       = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
@@ -66,7 +77,7 @@ void RHI::BufferVulkan::CreateBuffer(VkDeviceSize size, VkBufferUsageFlags usage
 
 // VK_BUFFER_USAGE_TRANSFER_SRC_BIT: Buffer can be used as source in a memory transfer operation.
 // VK_BUFFER_USAGE_TRANSFER_DST_BIT: Buffer can be used as destination in a memory transfer operation.
-void RHI::BufferVulkan::CopyBuffer(ICommandPool* _commandPool, VkBuffer srcBuffer, VkBuffer dstBuffer, VkDeviceSize size)
+void RHI::BufferVulkan::CopyBuffer(ICommandPool* _commandPool, VkBuffer_T* _srcBuffer, VkBuffer_T* _dstBuffer, uint64_t _size)
 {
     VkCommandBufferAllocateInfo allocInfo{};
     allocInfo.sType              = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
@@ -86,8 +97,8 @@ void RHI::BufferVulkan::CopyBuffer(ICommandPool* _commandPool, VkBuffer srcBuffe
     VkBufferCopy copyRegion{};
     copyRegion.srcOffset = 0; // Optional
     copyRegion.dstOffset = 0; // Optional
-    copyRegion.size      = size;
-    vkCmdCopyBuffer(commandBuffer, srcBuffer, dstBuffer, 1, &copyRegion);
+    copyRegion.size      = _size;
+    vkCmdCopyBuffer(commandBuffer, _srcBuffer, _dstBuffer, 1, &copyRegion);
 
     vkEndCommandBuffer(commandBuffer);
 
@@ -142,7 +153,7 @@ void RHI::BufferVulkan::CreateIndexBuffer(ICommandPool* _commandPool)
     vkFreeMemory(device.GetHandle(), stagingBufferMemory, nullptr);
 }
 
-uint32_t RHI::BufferVulkan::FindMemoryType(uint32_t typeFilter, VkMemoryPropertyFlags properties)
+uint32_t RHI::BufferVulkan::FindMemoryType(uint32_t typeFilter, uint32_t properties)
 {
     VkPhysicalDeviceMemoryProperties memProperties;
     vkGetPhysicalDeviceMemoryProperties(device.GetPhysicalDeviceHandle(), &memProperties);

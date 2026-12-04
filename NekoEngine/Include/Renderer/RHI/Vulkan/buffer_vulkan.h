@@ -1,21 +1,27 @@
 #pragma once
 
-#include <RHI/Vulkan/vulkan_pch.h>
+#include <RHI/Include/rhi_pch.h>
 #include <RHI/Include/i_buffer.h>
 #include <RHI/Include/i_type.h>
 
 DECLARE_LOG_CATEGORY_EXTERN(LogRHIBufferVulkan)
 
+struct VkBuffer_T;
+struct VkDeviceMemory_T;
+
 namespace RHI
 {
+    class ICommandPool;
+
     class BufferVulkan : public IBuffer
     {
-            VkBuffer handle;
-            VkDeviceMemory memory;
-            void* mapped;
+            VkBuffer_T*       handle;
+            VkDeviceMemory_T* memory;
+            void*             mapped;
 
             class DeviceVulkan& device;
-            BufferDesc& bufferDesc;
+            BufferDesc&         bufferDesc;
+
         public:
 
             explicit BufferVulkan(class DeviceVulkan& _device, ICommandPool* _commandPool, BufferDesc& _bufferDesc);
@@ -23,22 +29,16 @@ namespace RHI
 
             void Update(const void* _data, size_t _size) override;
 
-            VkBuffer& GetHandle() { return handle; }
-
-            VkDeviceMemory& GetVulkanBufferMemory() { return memory; }
+            VkBuffer_T*&       GetHandle();
+            VkDeviceMemory_T*& GetVulkanBufferMemory();
 
         private:
 
-            void CreateBuffer(VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags properties, VkBuffer& buffer, VkDeviceMemory& bufferMemory);
-
-            void CopyBuffer(ICommandPool* _commandPool, VkBuffer srcBuffer, VkBuffer dstBuffer, VkDeviceSize size);
-
-            void CreateUniformBuffers();
-
-            void CreateVertexBuffer(ICommandPool* _commandPool);
-
-            void CreateIndexBuffer(ICommandPool* _commandPool);
-
-            uint32_t FindMemoryType(uint32_t typeFilter, VkMemoryPropertyFlags properties);
+            void     CreateBuffer(uint64_t size, uint32_t usage, uint32_t properties, VkBuffer_T*& buffer, VkDeviceMemory_T*& bufferMemory);
+            void     CopyBuffer(ICommandPool* _commandPool, VkBuffer_T* srcBuffer, VkBuffer_T* dstBuffer, uint64_t size);
+            void     CreateUniformBuffers();
+            void     CreateVertexBuffer(ICommandPool* _commandPool);
+            void     CreateIndexBuffer(ICommandPool* _commandPool);
+            uint32_t FindMemoryType(uint32_t typeFilter, uint32_t properties);
     };
 } // namespace RHI

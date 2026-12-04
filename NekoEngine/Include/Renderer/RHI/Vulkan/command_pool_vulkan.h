@@ -1,25 +1,31 @@
 #pragma once
 
-#include <RHI/Vulkan/vulkan_pch.h>
+#include <RHI/Include/rhi_pch.h>
 #include <RHI/Include/i_command_pool.h>
 
 DECLARE_LOG_CATEGORY_EXTERN(LogCommandPoolVulkan)
+
+struct VkCommandPool_T;
 
 namespace RHI
 {
     class CommandPoolVulkan : public ICommandPool
     {
-            VkCommandPool commandPool = VK_NULL_HANDLE;
+            VkCommandPool_T* commandPool = nullptr;
 
             class DeviceVulkan& device;
+
         public:
 
             explicit CommandPoolVulkan(DeviceVulkan& _device);
             ~CommandPoolVulkan() override;
 
-            void Reset() override;
+            void                                       Reset() override;
             std::unique_ptr<class RHI::ICommandBuffer> AllocateCommandBuffer() override;
 
-            VkCommandPool GetHandle() const { return commandPool; }
+            VkCommandPool_T* GetHandle() const
+            {
+                return commandPool;
+            }
     };
 } // namespace RHI

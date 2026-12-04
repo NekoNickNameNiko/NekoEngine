@@ -1,10 +1,11 @@
 #include <RHI/Vulkan/texture_vulkan.h>
 #include <RHI/Vulkan/device_vulkan.h>
 #include <RHI/Vulkan/helper_vulkan.h>
+#include <RHI/Vulkan/vulkan_pch.h>
 
 DEFINE_LOG_CATEGORY(LogTextureVulkan)
 
-RHI::TextureVulkan::TextureVulkan(DeviceVulkan& dev, VkImage existing, uint32_t w, uint32_t h, Format f)
+RHI::TextureVulkan::TextureVulkan(DeviceVulkan& dev, VkImage_T* existing, uint32_t w, uint32_t h, Format f)
     : device(dev), image(existing), ownsImage(false), width(w), height(h), format(f)
 {
     VkImageViewCreateInfo info{};

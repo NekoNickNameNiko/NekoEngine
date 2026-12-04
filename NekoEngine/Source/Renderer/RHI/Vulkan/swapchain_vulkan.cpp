@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <RHI/Include/i_type.h>
 #include <RHI/Vulkan/helper_vulkan.h>
+#include <RHI/Vulkan/vulkan_pch.h>
 #include <Logs/log.h>
 
 DEFINE_LOG_CATEGORY(LogRHISwapchainVulkan)
@@ -19,7 +20,15 @@ RHI::SwapchainVulkan::SwapchainVulkan(DeviceVulkan& _device, void* _window) : de
     {
         LOG(logFatal, LogRHISwapchainVulkan, "Swapchain create failure");
     }
-    CreateSemaphoreA();
+
+    for (uint32_t i = 0; i < FRAMES_IN_FLIGHT; i++)
+    {
+        imageAvailable.push_back(new SemaphoreVulkan(device));
+    }
+    for (uint32_t i = 0; i < renderTargets.size(); i++)
+    {
+        renderFinished.push_back(new SemaphoreVulkan(device));
+    }
 }
 
 RHI::SwapchainVulkan::~SwapchainVulkan()
@@ -204,40 +213,4 @@ RHI::Result RHI::SwapchainVulkan::CreateSwapchain(VkSwapchainKHR _oldSwapchain)
     }
 
     return RHI::Result::Success;
-}
-
-// void RHI::SwapchainVulkan::CreateImageViews()
-//{
-//     for (size_t i = 0; i < renderTargets.size(); i++)
-//     {
-//         VkImageViewCreateInfo createInfo{};
-//         createInfo.sType                           = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-//         createInfo.image                           = renderTargets[i].texture->GetImage();
-//         createInfo.viewType                        = VK_IMAGE_VIEW_TYPE_2D;
-//         createInfo.format                          = swapChainImageFormat;
-//         createInfo.components.r                    = VK_COMPONENT_SWIZZLE_IDENTITY;
-//         createInfo.components.g                    = VK_COMPONENT_SWIZZLE_IDENTITY;
-//         createInfo.components.b                    = VK_COMPONENT_SWIZZLE_IDENTITY;
-//         createInfo.components.a                    = VK_COMPONENT_SWIZZLE_IDENTITY;
-//         createInfo.subresourceRange.aspectMask     = VK_IMAGE_ASPECT_COLOR_BIT;
-//         createInfo.subresourceRange.baseMipLevel   = 0;
-//         createInfo.subresourceRange.levelCount     = 1;
-//         createInfo.subresourceRange.baseArrayLayer = 0;
-//         createInfo.subresourceRange.layerCount     = 1;
-//
-//         if (vkCreateImageView(device.GetHandle(), &createInfo, nullptr, &renderTargets[i].texture->GetView()) != VK_SUCCESS)
-//             throw std::runtime_error("failed to create image views!");
-//     }
-// }
-
-void RHI::SwapchainVulkan::CreateSemaphoreA()
-{
-    for (uint32_t i = 0; i < FRAMES_IN_FLIGHT; i++)
-    {
-        imageAvailable.push_back(new SemaphoreVulkan(device));
-    }
-    for (uint32_t i = 0; i < renderTargets.size(); i++)
-    {
-        renderFinished.push_back(new SemaphoreVulkan(device));
-    }
 }

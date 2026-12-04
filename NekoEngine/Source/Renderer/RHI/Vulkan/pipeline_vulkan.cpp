@@ -6,6 +6,7 @@
 #include <RHI/Vulkan/command_buffer_vulkan.h>
 #include <RHI/Include/i_type.h>
 #include <RHI/Vulkan/helper_vulkan.h>
+#include <RHI/Vulkan/vulkan_pch.h>
 #include <Logs/log.h>
 #include <array>
 
@@ -17,9 +18,26 @@ RHI::PipelineVulkan::PipelineVulkan(DeviceVulkan& _device, const GraphicsPipelin
     {
         LOG(logFatal, LogRHIPipelineVulkan, "Shaders must be set before creating the pipeline!");
     }
+
+    ShaderVulkan* vertexShader   = Helper::As<ShaderVulkan>(_graphDesc.vertexShader);
+    ShaderVulkan* fragmentShader = Helper::As<ShaderVulkan>(_graphDesc.fragmentShader);
+
+    LOG(logTemp, LogRHIPipelineVulkan, "Creating Vertex Shader for pipeline...");
+    VkPipelineShaderStageCreateInfo vertexStageInfo{};
+    vertexStageInfo.sType  = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+    vertexStageInfo.stage  = Helper::ToVKStageBit(vertexShader->GetStage());
+    vertexStageInfo.module = vertexShader->GetModule();
+    vertexStageInfo.pName  = vertexShader->GetEntryPoint().c_str();
+
+    LOG(logTemp, LogRHIPipelineVulkan, "Creating Fragment Shader for pipeline...");
+    VkPipelineShaderStageCreateInfo fragmentStageInfo{};
+    fragmentStageInfo.sType  = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+    fragmentStageInfo.stage  = Helper::ToVKStageBit(fragmentShader->GetStage());
+    fragmentStageInfo.module = fragmentShader->GetModule();
+    fragmentStageInfo.pName  = fragmentShader->GetEntryPoint().c_str();
+
     LOG(logTemp, LogRHIPipelineVulkan, "Creating graphics pipeline...");
-    VkPipelineShaderStageCreateInfo shaderStages[] = { Helper::As<ShaderVulkan>(_graphDesc.vertexShader)->GetVulkanShaderStageInfo(),
-                                                       Helper::As<ShaderVulkan>(_graphDesc.fragmentShader)->GetVulkanShaderStageInfo() };
+    VkPipelineShaderStageCreateInfo shaderStages[] = { vertexStageInfo, fragmentStageInfo };
 
     // Vertex input
     VkPipelineVertexInputStateCreateInfo vertexInputInfo{};
@@ -121,7 +139,7 @@ RHI::PipelineVulkan::PipelineVulkan(DeviceVulkan& _device, const GraphicsPipelin
     renderingInfo.pNext                   = VK_NULL_HANDLE;
     renderingInfo.colorAttachmentCount    = 1;
     renderingInfo.pColorAttachmentFormats = &colorFormat;
-    renderingInfo.depthAttachmentFormat   = Helper::ToVK(_graphDesc.depthFormat); // depth_format 
+    renderingInfo.depthAttachmentFormat   = Helper::ToVK(_graphDesc.depthFormat); // depth_format
     renderingInfo.stencilAttachmentFormat = Helper::ToVK(_graphDesc.stencilFormat);
 
     VkGraphicsPipelineCreateInfo pipelineInfo{};

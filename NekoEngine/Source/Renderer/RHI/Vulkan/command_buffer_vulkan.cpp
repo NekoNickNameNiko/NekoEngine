@@ -6,6 +6,7 @@
 #include <RHI/Vulkan/device_vulkan.h>
 #include <RHI/Vulkan/helper_vulkan.h>
 #include <RHI/Vulkan/texture_vulkan.h>
+#include <RHI/Vulkan/vulkan_pch.h>
 #include <Logs/log.h>
 
 DEFINE_LOG_CATEGORY(LogRHICommandBufferVulkan)

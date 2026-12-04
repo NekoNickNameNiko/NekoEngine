@@ -1,14 +1,15 @@
 #pragma once
 
-#include <RHI/Vulkan/vulkan_pch.h>
+#include <RHI/Include/rhi_pch.h>
 
 DECLARE_LOG_CATEGORY_EXTERN(LogSurfaceVulkan)
 
+struct VkSurfaceKHR_T;
 namespace RHI
 {
     class SurfaceVulkan
     {
-            VkSurfaceKHR surface = VK_NULL_HANDLE;
+        VkSurfaceKHR_T* surface = nullptr;
 
             class InstanceVulkan& instance;
         public:
@@ -16,7 +17,7 @@ namespace RHI
             explicit SurfaceVulkan(class InstanceVulkan& _instance, void* _window);
             ~SurfaceVulkan();
 
-            VkSurfaceKHR GetHandle() const { return surface; }
+            VkSurfaceKHR_T* GetHandle() const { return surface; }
             virtual SurfaceVulkan* Get_API_Vulkan() { return this; }
     };
 } // namespace RHI

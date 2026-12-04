@@ -2,10 +2,6 @@
 
 namespace RHI
 {
-    class IDevice;
-    class ICommandPool;
-    class ICommandBuffer;
-
     class IBuffer
     {
         public:

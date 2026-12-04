@@ -1,5 +1,6 @@
 #include <RHI/Vulkan/surface_vulkan.h>
 #include <RHI/Vulkan/instance_vulkan.h>
+#include <RHI/Vulkan/vulkan_pch.h>
 #include <stdexcept>
 #include <memory>
 

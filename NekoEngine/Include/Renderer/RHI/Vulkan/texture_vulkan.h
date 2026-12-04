@@ -1,8 +1,11 @@
 #pragma once
 #include <RHI/Include/i_texture.h>
-#include <RHI/Vulkan/vulkan_pch.h>
+#include <RHI/Include/rhi_pch.h>
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTextureVulkan)
+
+struct VkImage_T;
+struct VkImageView_T;
 
 namespace RHI
 {
@@ -10,15 +13,15 @@ namespace RHI
     {
         class DeviceVulkan& device;
 
-        VkImage       image = VK_NULL_HANDLE;
-        VkImageView   view = VK_NULL_HANDLE;
+        VkImage_T*       image = nullptr;
+        VkImageView_T*   view = nullptr;
         bool          ownsImage = false;            // false = swapchain, on ne détruit pas le VkImage
 
         uint32_t width, height;
         Format   format;
 
     public:
-        TextureVulkan(DeviceVulkan& dev, VkImage existing, uint32_t w, uint32_t h, Format f);
+        TextureVulkan(DeviceVulkan& dev, VkImage_T* existing, uint32_t w, uint32_t h, Format f);
 
         // Texture qui possède son image (plus tard)
         //TextureVulkan(DeviceVulkan& dev, const TextureDesc& desc);
@@ -29,7 +32,7 @@ namespace RHI
         uint32_t Height() const override { return height; }
         Format   GetFormat() const override { return format; }
 
-        VkImage     GetImage() const { return image; }
-        VkImageView GetView()  const { return view; }
+        VkImage_T*     GetImage() const { return image; }
+        VkImageView_T* GetView()  const { return view; }
     };
 } // namespace RHI

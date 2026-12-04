@@ -37,11 +37,6 @@ void Application::InitWindow()
     }
 
     SDL_SetWindowData((SDL_Window*)window, "app", this);
-    if (volkInitialize() != VK_SUCCESS)
-    {
-        LOG(logFatal, LogApplication, "Failed to initialize volk");
-        return;
-    }
 }
 
 void Application::MainLoop()

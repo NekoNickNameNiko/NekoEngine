@@ -4,6 +4,7 @@
 #include <Logs/log.h>
 
 #include <RHI/Include/i_render_hardware_interface.h>
+#include <RHI/Include/rhi_pch.h>
 #include <RHI/Vulkan/vulkan_pch.h>
 
 // Resource
@@ -23,19 +24,6 @@ void Renderer::Init(void* _window, RHI::RHI_API api)
             {
                 LOG(logInfo, LogRenderer, "Initializing Vulkan Renderer...")
                 device = RHI::CreateDevice(RHI::RHI_API::Vulkan, window);
-
-                uint32_t extensionCount = 0;
-
-                std::vector<VkExtensionProperties> extensions(extensionCount);
-
-                vkEnumerateInstanceExtensionProperties(nullptr, &extensionCount, extensions.data()); // get all extensions
-
-                LOG(logTemp, LogRenderer, extensionCount, " extensions supported")
-
-                for (const auto& extension : extensions)
-                {
-                    LOG(logTemp, LogRenderer, extension.extensionName)
-                }
             }
             break;
         case RHI::RHI_API::None:

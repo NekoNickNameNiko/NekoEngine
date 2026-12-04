@@ -1,9 +1,13 @@
 #pragma once
 
-#include <RHI/Vulkan/vulkan_pch.h>
+#include <RHI/Include/rhi_pch.h>
 #include <RHI/Include/i_swapchain.h>
 
 DECLARE_LOG_CATEGORY_EXTERN(LogRHISwapchainVulkan)
+
+struct VkSwapchainKHR_T;
+enum VkFormat;
+struct VkExtent2D;
 
 namespace RHI
 {
@@ -14,7 +18,7 @@ namespace RHI
                     std::unique_ptr<class TextureVulkan> texture;
             };
 
-            VkSwapchainKHR            swapChain;
+            VkSwapchainKHR_T*         swapChain;
             VkFormat                  swapChainImageFormat;
             VkExtent2D                swapChainExtent;
             std::vector<RenderTarget> renderTargets;
@@ -98,6 +102,5 @@ namespace RHI
             VkPresentModeKHR   ChooseSwapPresentMode(const std::vector<VkPresentModeKHR>& _availablePresentModes);
             VkExtent2D         ChooseSwapExtent(const VkSurfaceCapabilitiesKHR& _capabilities);
             Result             CreateSwapchain(VkSwapchainKHR oldSwapchain);
-            void               CreateSemaphoreA();
     };
 } // namespace RHI

@@ -1,16 +1,18 @@
 #pragma once
 
-#include <RHI/Vulkan/vulkan_pch.h>
+#include <RHI/Include/rhi_pch.h>
 #include <RHI/Include/i_descriptor_sets.h>
 
 DECLARE_LOG_CATEGORY_EXTERN(LogRHIDescriptorSetVulkan)
+
+struct VkDescriptorSet_T;
 
 namespace RHI
 {
     class DescriptorSetVulkan : public IDescriptorSet
     {
 
-            VkDescriptorSet descriptorSet;
+            VkDescriptorSet_T* descriptorSet;
 
             class DeviceVulkan& device;
 
@@ -19,7 +21,7 @@ namespace RHI
             explicit DescriptorSetVulkan(class DeviceVulkan& _device, class IDescriptorSetLayout* _layout, class IDescriptorPool* _pool, class IBuffer* _uniformBuffer);
             ~DescriptorSetVulkan() override;
 
-            VkDescriptorSet& GetHandle()
+            VkDescriptorSet_T*& GetHandle()
             {
                 return descriptorSet;
             }

@@ -1,6 +1,7 @@
 #include <RHI/Vulkan/descriptor_pool_vulkan.h>
 #include <RHI/Vulkan/swapchain_vulkan.h>
 #include <RHI/Vulkan/device_vulkan.h>
+#include <RHI/Vulkan/vulkan_pch.h>
 #include <Logs/log.h>
 
 DEFINE_LOG_CATEGORY(LogRHIDescriptorPoolVulkan)

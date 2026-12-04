@@ -8,6 +8,7 @@
 #include <RHI/Vulkan/pipeline_vulkan.h>
 #include <RHI/Vulkan/helper_vulkan.h>
 #include <RHI/Include/i_type.h>
+#include <RHI/Vulkan/vulkan_pch.h>
 #include <Logs/log.h>
 
 DEFINE_LOG_CATEGORY(LogRHIDescriptorSetVulkan)

@@ -117,6 +117,19 @@ namespace RHI
             return flags;
         }
 
+        inline VkShaderStageFlagBits ToVKStageBit(ShaderStage s)
+        {
+            switch (s)
+            {
+            case ShaderStage::Vertex:   return VK_SHADER_STAGE_VERTEX_BIT;
+            case ShaderStage::Fragment: return VK_SHADER_STAGE_FRAGMENT_BIT;
+            case ShaderStage::Compute:  return VK_SHADER_STAGE_COMPUTE_BIT;
+            default: break;
+            }
+            assert(false && "ShaderStage must be a single valid stage");
+            return VK_SHADER_STAGE_VERTEX_BIT;
+        }
+
         inline VkImageLayout ToVkLayout(ResourceState s)
         {
             switch (s)

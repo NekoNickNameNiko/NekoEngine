@@ -1,6 +1,6 @@
 #pragma once
 
-#include <RHI/Vulkan/vulkan_pch.h>
+#include <RHI/Include/rhi_pch.h>
 #include <Renderer/renderer.h>
 #include <Logs/log_macro.h>
 

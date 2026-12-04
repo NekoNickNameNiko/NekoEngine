@@ -9,7 +9,5 @@ namespace RHI
         public:
 
             virtual ~IQueue() = default;
-
-            virtual QueueVulkan* Get_API_Vulkan() { return nullptr; }
     };
 } // namespace RHI

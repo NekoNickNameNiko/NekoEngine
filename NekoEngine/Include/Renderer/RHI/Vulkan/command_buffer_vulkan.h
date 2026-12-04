@@ -1,16 +1,18 @@
 #pragma once
 
-#include <RHI/Vulkan/vulkan_pch.h>
+#include <RHI/Include/rhi_pch.h>
 #include <RHI/Include/i_command_buffer.h>
 
 DECLARE_LOG_CATEGORY_EXTERN(LogRHICommandBufferVulkan)
+
+struct VkCommandBuffer_T;
 
 namespace RHI
 {
     class CommandBufferVulkan : public ICommandBuffer
     {
 
-            VkCommandBuffer commandBuffer;
+            VkCommandBuffer_T* commandBuffer;
 
         public:
 
@@ -20,7 +22,7 @@ namespace RHI
             void Begin() override;
             void End() override;
             void Reset() override;
-            
+
             void BeginRendering(const RenderingDesc& desc) override;
             void EndRendering() override;
 
@@ -35,7 +37,7 @@ namespace RHI
             void Draw(uint32_t _vertexCount, uint32_t _instanceCount = 1) override;
             void DrawIndexed(uint32_t _indexCount, uint32_t _instanceCount = 1) override;
 
-            VkCommandBuffer GetHandle() const
+            VkCommandBuffer_T* GetHandle() const
             {
                 return commandBuffer;
             }
