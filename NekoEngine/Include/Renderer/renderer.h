@@ -7,6 +7,7 @@
 #include <RHI/Include/i_type.h>
 #include <RHI/Include/i_render_hardware_interface.h>
 #include <RHI/Include/rhi_pch.h>
+#include <Window/window.h>
 #include <Logs/log_macro.h>
 
 DECLARE_LOG_CATEGORY_EXTERN(LogRenderer)
@@ -53,6 +54,11 @@ namespace RHI
     };
 } // namespace RHI
 
+namespace Window
+{
+    class IWindow;
+}
+
 class Renderer
 {
         std::unique_ptr<RHI::IDevice>                   device;
@@ -67,11 +73,12 @@ class Renderer
         uint32_t currentFrame       = 0;
         bool     framebufferResized = false;
 
-        void* window;
+        Window::IWindow* window;
+        bool minimized = false;
 
     public:
 
-        void Init(void* _window, RHI::RHI_API _api);
+        void Init(Window::IWindow* _window, RHI::RHI_API _api);
 
         void Finalize();
         void DrawFrame();

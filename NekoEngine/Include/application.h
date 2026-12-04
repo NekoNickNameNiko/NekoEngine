@@ -12,6 +12,11 @@ const uint32_t HEIGHT = 600;
 
 // Only test
 
+namespace Window
+{
+    class IWindow;
+}
+
 class Application
 {
     public:
@@ -20,7 +25,7 @@ class Application
 
     private:
 
-        void* window;
+        std::unique_ptr<Window::IWindow> window;
         Renderer renderer;
 
         // Feature

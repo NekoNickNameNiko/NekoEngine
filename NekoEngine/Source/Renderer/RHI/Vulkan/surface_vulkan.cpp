@@ -10,6 +10,7 @@ using namespace RHI;
 RHI::SurfaceVulkan::SurfaceVulkan(InstanceVulkan& _instance, void* _window)
     : instance(_instance)
 {
+    // TODO : Move to window::SDLWindow
     if (!(bool)SDL_Vulkan_CreateSurface(static_cast<SDL_Window*>(_window), instance.GetVulkanInstanceHandle(), &surface))
     {
         LOG(logFatal, LogSurfaceVulkan, "failed to create window surface !")

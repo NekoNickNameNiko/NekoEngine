@@ -3,9 +3,7 @@
 #include <Components/mesh_renderer.h>
 #include <Logs/log.h>
 
-#include <RHI/Include/i_render_hardware_interface.h>
-#include <RHI/Include/rhi_pch.h>
-#include <RHI/Vulkan/vulkan_pch.h>
+#include <RHI/Include/i_device.h>
 
 // Resource
 #include <Resources/mesh.h>
@@ -14,7 +12,7 @@
 
 DEFINE_LOG_CATEGORY(LogRenderer)
 
-void Renderer::Init(void* _window, RHI::RHI_API api)
+void Renderer::Init(Window::IWindow* _window, RHI::RHI_API api)
 {
     LOG(logInfo, LogRenderer, "Start Initialization")
     window = _window;
@@ -47,21 +45,12 @@ void Renderer::WaitIdle()
 
 void Renderer::RecreateFrames()
 {
-    LOG(logInfo, LogRenderer, "Screen Size Edited, Recreating frames resources...")
-    int width = 0, height = 0;
-    SDL_Vulkan_GetDrawableSize((SDL_Window*)window, &width, &height);
-    while (width == 0 || height == 0)
+    if (swapchain->Resize() == RHI::Result::Minimized)
     {
-        SDL_Event event;
-        SDL_WaitEvent(&event);
-
-        if (event.type == SDL_QUIT)
-            return;
-
-        SDL_Vulkan_GetDrawableSize((SDL_Window*)window, &width, &height);
+        minimized = true;
+        return;
     }
-
-    swapchain->Resize(width, height);
+    minimized = false;
 }
 
 void Renderer::Shutdown()
@@ -274,6 +263,7 @@ void Renderer::Finalize()
 
 void Renderer::DrawFrame()
 {
+    if (minimized) return;
     frameContext[currentFrame].inFlightFences->WaitForFence();
 
     RHI::Result result = swapchain->AcquireNextImage(currentFrame);

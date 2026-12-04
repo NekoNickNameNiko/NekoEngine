@@ -125,7 +125,7 @@ RHI::PipelineVulkan::PipelineVulkan(DeviceVulkan& _device, const GraphicsPipelin
     pipelineLayoutInfo.sType          = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
     pipelineLayoutInfo.setLayoutCount = 1;
     // pipelineLayoutInfo.pushConstantRangeCount = 0;
-    pipelineLayoutInfo.pSetLayouts = &Helper::As<DescriptorSetLayoutVulkan>(_graphDesc.layout)->GetHandle();
+    pipelineLayoutInfo.pSetLayouts = Helper::As<DescriptorSetLayoutVulkan>(_graphDesc.layout)->GetHandle();
 
     if (vkCreatePipelineLayout(device.GetHandle(), &pipelineLayoutInfo, nullptr, &pipelineLayout) != VK_SUCCESS)
     {

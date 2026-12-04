@@ -1,5 +1,6 @@
 #include <Window/window_sdl.h>
 #include <Window/window_sdl_helper.h>
+#include <Logs/log.h>
 
 DEFINE_LOG_CATEGORY(LogSDLWindow)
 

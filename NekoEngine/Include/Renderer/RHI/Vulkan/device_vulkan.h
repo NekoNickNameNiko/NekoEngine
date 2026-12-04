@@ -3,8 +3,8 @@
 #include <vector>
 
 #include <RHI/Include/rhi_pch.h>
-#include "RHI/Include/i_device.h"
-#include "RHI/Vulkan/queue_vulkan.h"
+#include <RHI/Include/i_device.h>
+#include <RHI/Vulkan/queue_vulkan.h>
 
 DECLARE_LOG_CATEGORY_EXTERN(LogRHIDeviceVulkan)
 
@@ -27,11 +27,11 @@ namespace RHI
             QueueVulkan         presentQueue;
 
             std::unique_ptr<class InstanceVulkan> instance;
-            void*                                 window;
+            Window::IWindow*                       window;
 
         public:
 
-            explicit DeviceVulkan(void* _window);
+            explicit DeviceVulkan(Window::IWindow* _window);
             ~DeviceVulkan() override;
 
             Result Submit(ICommandBuffer* _cmdBuffer, ISwapchain* _swapchain, IFence* _fence) override;
@@ -44,7 +44,7 @@ namespace RHI
             std::unique_ptr<IDescriptorSet>       CreateDescriptorSet(IDescriptorSetLayout* _layout, IDescriptorPool* _pool, IBuffer* _uniformBuffer) override;
             std::unique_ptr<IDescriptorSetLayout> CreateDescriptorSetLayout(const DescriptorSetLayoutDesc& _desc) override;
             std::unique_ptr<IBuffer>              CreateBuffer(ICommandPool* _commandPool, BufferDesc& _bufferDesc) override;
-            std::unique_ptr<IShader>              CreateShader(const char* _shaderPath, ShaderType _type) override;
+            std::unique_ptr<IShader>              CreateShader(const ShaderDesc& _desc) override;
 
             void WaitIdle() override;
 

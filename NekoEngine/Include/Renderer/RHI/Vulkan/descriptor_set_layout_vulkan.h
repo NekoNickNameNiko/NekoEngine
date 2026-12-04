@@ -21,9 +21,9 @@ namespace RHI
             DescriptorSetLayoutVulkan(class DeviceVulkan& _device, const DescriptorSetLayoutDesc& _desc);
             ~DescriptorSetLayoutVulkan() override;
 
-            VkDescriptorSetLayout_T* GetHandle()
+            VkDescriptorSetLayout_T** GetHandle()
             {
-                return descriptorSetLayout;
+                return &descriptorSetLayout;
             }
     };
 } // namespace RHI

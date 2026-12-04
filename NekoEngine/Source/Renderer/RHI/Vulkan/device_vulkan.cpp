@@ -12,12 +12,13 @@
 #include <RHI/Vulkan/descriptor_pool_vulkan.h>
 #include <RHI/Vulkan/pipeline_vulkan.h>
 #include <RHI/Vulkan/shader_vulkan.h>
-#include <RHI/Include/i_type.h>
-#include <Logs/log.h>
-#include <set>
-
-#include <RHI/Include/helper.h>
 #include <RHI/Vulkan/vulkan_support.h>
+#include <RHI/Include/i_type.h>
+#include <RHI/Include/helper.h>
+#include <Window/window.h>
+#include <Logs/log.h>
+
+#include <set>
 #include <map>
 
 DEFINE_LOG_CATEGORY(LogRHIDeviceVulkan)
@@ -26,7 +27,7 @@ inline constexpr std::array<const char*, 1> kDeviceExtensions = { VK_KHR_SWAPCHA
 
 using namespace RHI;
 
-RHI::DeviceVulkan::DeviceVulkan(void* _window) : window(_window)
+RHI::DeviceVulkan::DeviceVulkan(Window::IWindow* _window) : window(_window)
 {
     LOG(logTemp, LogRHIDeviceVulkan, "Initialize Volk");
     if (volkInitialize() != VK_SUCCESS)
@@ -34,12 +35,12 @@ RHI::DeviceVulkan::DeviceVulkan(void* _window) : window(_window)
         LOG(logFatal, LogRHIDeviceVulkan, "Failed to initialize volk");
         return;
     }
-    instance = std::make_unique<InstanceVulkan>(window);
+    instance = std::make_unique<InstanceVulkan>(window->GetHandle());
 
     LOG(logTemp, LogRHIDeviceVulkan, "Create device!");
 
     { // Temp surface, only for selection
-        SurfaceVulkan tmp(*instance, window);
+        SurfaceVulkan tmp(*instance, window->GetHandle());
         PickPhysicalDevice(instance->GetVulkanInstanceHandle(), tmp.GetHandle());
         FindQueueFamilies(tmp.GetHandle());
     }
@@ -162,9 +163,9 @@ std::unique_ptr<IBuffer> RHI::DeviceVulkan::CreateBuffer(ICommandPool* _commandP
     return std::make_unique<BufferVulkan>(*this, _commandPool, _bufferDesc);
 }
 
-std::unique_ptr<IShader> RHI::DeviceVulkan::CreateShader(const char* _shaderPath, ShaderType _type)
+std::unique_ptr<IShader> RHI::DeviceVulkan::CreateShader(const ShaderDesc& _desc)
 {
-    return std::make_unique<ShaderVulkan>(*this, _shaderPath, _type);
+    return std::make_unique<ShaderVulkan>(*this, _desc);
 }
 
 void RHI::DeviceVulkan::WaitIdle()
