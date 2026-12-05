@@ -7,6 +7,7 @@
 #include <RHI/Vulkan/command_buffer_vulkan.h>
 #include <RHI/Vulkan/command_pool_vulkan.h>
 #include <RHI/Vulkan/buffer_vulkan.h>
+#include <RHI/Vulkan/uniform_buffer_vulkan.h>
 #include <RHI/Vulkan/descriptor_set_layout_vulkan.h>
 #include <RHI/Vulkan/descriptor_sets_vulkan.h>
 #include <RHI/Vulkan/descriptor_pool_vulkan.h>
@@ -148,7 +149,7 @@ std::unique_ptr<IDescriptorPool> RHI::DeviceVulkan::CreateDescriptorPool(uint32_
     return std::make_unique<DescriptorPoolVulkan>(*this, _maxSets);
 }
 
-std::unique_ptr<IDescriptorSet> RHI::DeviceVulkan::CreateDescriptorSet(IDescriptorSetLayout* _layout, IDescriptorPool* _pool, IBuffer* _uniformBuffer)
+std::unique_ptr<IDescriptorSet> RHI::DeviceVulkan::CreateDescriptorSet(IDescriptorSetLayout* _layout, IDescriptorPool* _pool, IUniformBuffer* _uniformBuffer)
 {
     return std::make_unique<DescriptorSetVulkan>(*this, _layout, _pool, _uniformBuffer);
 }
@@ -161,6 +162,11 @@ std::unique_ptr<IDescriptorSetLayout> RHI::DeviceVulkan::CreateDescriptorSetLayo
 std::unique_ptr<IBuffer> RHI::DeviceVulkan::CreateBuffer(ICommandPool* _commandPool, BufferDesc& _bufferDesc)
 {
     return std::make_unique<BufferVulkan>(*this, _commandPool, _bufferDesc);
+}
+
+std::unique_ptr<IUniformBuffer> RHI::DeviceVulkan::CreateUniformBuffer(const void* _data, size_t _size)
+{
+    return std::make_unique<UniformBufferVulkan>(*this, _data, _size);
 }
 
 std::unique_ptr<IShader> RHI::DeviceVulkan::CreateShader(const ShaderDesc& _desc)

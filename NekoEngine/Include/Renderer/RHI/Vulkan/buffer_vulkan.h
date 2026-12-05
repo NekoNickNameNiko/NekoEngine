@@ -27,8 +27,6 @@ namespace RHI
             explicit BufferVulkan(class DeviceVulkan& _device, ICommandPool* _commandPool, BufferDesc& _bufferDesc);
             ~BufferVulkan() override;
 
-            void Update(const void* _data, size_t _size) override;
-
             VkBuffer_T*&       GetHandle();
             VkDeviceMemory_T*& GetVulkanBufferMemory();
 

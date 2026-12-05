@@ -19,9 +19,9 @@ RHI::BufferVulkan::BufferVulkan(DeviceVulkan& _device, ICommandPool* _commandPoo
     {
         CreateIndexBuffer(_commandPool);
     }
-    else if (bufferDesc.type == BufferType::UniformBuffer)
+    else
     {
-        CreateUniformBuffers();
+        LOG(logFatal, LogRHIBufferVulkan, "Trying to create a buffer other than Index/Vertex buffer")
     }
 }
 
@@ -29,11 +29,6 @@ RHI::BufferVulkan::~BufferVulkan()
 {
     vkDestroyBuffer(device.GetHandle(), handle, nullptr);
     vkFreeMemory(device.GetHandle(), memory, nullptr);
-}
-
-void RHI::BufferVulkan::Update(const void* _data, size_t _size)
-{
-    memcpy(mapped, _data, _size);
 }
 
 VkBuffer_T*& RHI::BufferVulkan::GetHandle()

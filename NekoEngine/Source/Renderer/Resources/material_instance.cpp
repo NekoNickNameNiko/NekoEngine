@@ -1,6 +1,6 @@
 #include <Resources/material_instance.h>
 
-MaterialInstance::MaterialInstance(Material& _material, std::vector<std::unique_ptr<RHI::IBuffer>> _ubos)
+MaterialInstance::MaterialInstance(Material& _material, std::vector<std::unique_ptr<RHI::IUniformBuffer>> _ubos)
 	: parentMaterial(_material), m_framesBuffer(std::move(_ubos))
 {
 }
@@ -21,12 +21,12 @@ Material& MaterialInstance::GetParentMaterial() const
 {
 	return parentMaterial;
 }
-const std::vector<std::unique_ptr<RHI::IBuffer>>& MaterialInstance::GetFrameBuffers() const
+const std::vector<std::unique_ptr<RHI::IUniformBuffer>>& MaterialInstance::GetFrameBuffers() const
 {
 	return m_framesBuffer;
 }
 
-RHI::IBuffer* MaterialInstance::GetFrameBuffer(uint32_t frame) const
+RHI::IUniformBuffer* MaterialInstance::GetFrameBuffer(uint32_t frame) const
 {
 	return m_framesBuffer[frame].get();
 }
