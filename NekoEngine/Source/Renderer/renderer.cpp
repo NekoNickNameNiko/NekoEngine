@@ -69,17 +69,25 @@ void Renderer::Shutdown()
 
     swapchain.release();
     device.release();
-
-    // delete descriptorPool;
 }
 
 void Renderer::RecordCommandBuffer(RHI::ICommandBuffer* commandBuffer)
 {
     RHI::ITexture* target = swapchain->GetCurrentTexture();
+
+    RHI::RenderingAttachment attach{};
+    attach.target = target;
+
+    RHI::RenderingDesc renderDesc{};
+    renderDesc.width = swapchain->GetWidth();
+    renderDesc.height = swapchain->GetHeight();
+    renderDesc.colors.push_back(attach);
+
     commandBuffer->Reset();
     commandBuffer->Begin();
     commandBuffer->TransitionTexture(target, RHI::ResourceState::Undefined, RHI::ResourceState::RenderTarget);
-    commandBuffer->BeginRendering({}); // TODO : create rendering desc
+
+    commandBuffer->BeginRendering(renderDesc); // TODO : create rendering desc
 
     commandBuffer->SetViewport({ 0.0f, 0.0f, (float)swapchain->GetWidth(), (float)swapchain->GetHeight(), 0.0f, 1.0f });
     commandBuffer->SetScissor({ 0, 0, swapchain->GetWidth(), swapchain->GetHeight() });
@@ -103,88 +111,102 @@ void Renderer::UpdateUniformBuffers(const void* data, size_t size)
     }
 }
 
-// Material* Renderer::CreateMaterial(const char* _vertPath, const char* _fragPath, size_t _uniformBufferSize)
-//{
-//     LOG(logTemp, LogRenderer, "Create Material...")
-//     Material* mat = new Material();
-//
-//     if (std::filesystem::exists(_vertPath))
-//         mat->SetVertexShader(std::move(device->CreateShader(_vertPath, RHI::ShaderType::Vertex)));
-//     else
-//         throw std::runtime_error("Vertex shader path is invalid !");
-//
-//     if (std::filesystem::exists(_vertPath))
-//         mat->SetFragmentShader(std::move(device->CreateShader(_fragPath, RHI::ShaderType::Fragment)));
-//     else
-//         throw std::runtime_error("Fragment shader path is invalid !");
-//
-//     RHI::DescriptorBinding bind{};
-//     bind.binding = 0;
-//     bind.count   = 1;
-//     bind.type    = RHI::DescriptorType::UniformBuffer;
-//     bind.stages  = RHI::ShaderStage::Vertex;
-//
-//     RHI::DescriptorSetLayoutDesc descLayout{};
-//     descLayout.bindings.push_back(bind);
-//
-//     RHI::IDescriptorSetLayout* descSetLayout = descriptorLayoutCache.GetOrCreate(*device, descLayout);
-//
-//     std::vector<RHI::Format> colorFormats{ RHI::Format::D32_FLOAT };
-//
-//     RHI::GraphicsPipelineDesc graphicsPipelineDesc{};
-//     graphicsPipelineDesc.vertexShader   = mat->GetVertexShader();
-//     graphicsPipelineDesc.fragmentShader = mat->GetFragmentShader();
-//     graphicsPipelineDesc.layout         = descSetLayout;
-//     graphicsPipelineDesc.colorFormats   = colorFormats;
-//     graphicsPipelineDesc.depthFormat    = RHI::Format::D32_FLOAT;
-//     graphicsPipelineDesc.stencilFormat  = RHI::Format::D32_FLOAT;
-//
-//     std::unique_ptr<RHI::IPipeline> pipeline = device->CreatePipeline(graphicsPipelineDesc);
-//     mat->SetPipeline(std::move(pipeline));
-//
-//     mat->SetDescriptorSetLayout(descSetLayout);
-//     mat->SetUniformBufferSize(_uniformBufferSize);
-//     return mat;
-// }
+ Material* Renderer::CreateMaterial(const char* _vertPath, const char* _fragPath, size_t _uniformBufferSize)
+{
+     LOG(logTemp, LogRenderer, "Create Material...")
+     Material* mat = new Material();
 
-// MaterialInstance* Renderer::CreateMaterialInstance(Material& mat)
-//{
-//     LOG(logTemp, LogRenderer, "Create Material Instance...")
-//     std::vector<std::unique_ptr<RHI::IBuffer>> ubos;
-//     for (uint32_t i = 0; i < swapchain->GetFrameCount(); i++)
-//     {
-//         // TODO : move it out
-//         RHI::BufferDesc bufferDesc{};
-//         bufferDesc.type                   = RHI::BufferType::UniformBuffer;
-//         bufferDesc.data                   = nullptr;
-//         bufferDesc.size                   = (uint32_t)mat.GetUniformBufferSize();
-//         std::unique_ptr<RHI::IBuffer> ubo = device->CreateBuffer(globalCommandpool.get(), bufferDesc);
-//
-//         ubos.push_back(std::move(ubo));
-//     }
-//
-//     return new MaterialInstance(mat, std::move(ubos));
-// }
+     RHI::ShaderDesc vertDesc{};
+     vertDesc.entryPoint;
+     vertDesc.shaderPath = _vertPath;
+     vertDesc.stage = RHI::ShaderStage::Vertex;
+     vertDesc.type = RHI::ShaderType::Vertex;
 
-// Mesh* Renderer::CreateMesh(const std::vector<Vertex>& vertex, const std::vector<uint16_t>& index)
-//{
-//     LOG(logTemp, LogRenderer, "Create Mesh...")
-//     Mesh* mesh = new Mesh();
-//
-//     mesh->SetVertex(vertex);
-//     mesh->SetIndex(index);
-//
-//     RHI::IBuffer* vertexBuffer = device->CreateBuffer();
-//     RHI::IBuffer* indexBuffer  = device->CreateBuffer();
-//
-//     vertexBuffer->CreateBuffer(device, commandPool, RHI::BufferType::VertexBuffer, vertex.data(), vertex.size() * sizeof(Vertex));
-//     indexBuffer->CreateBuffer(device, commandPool, RHI::BufferType::IndexBuffer, index.data(), index.size() * sizeof(uint16_t));
-//
-//     mesh->SetVertexBuffer(vertexBuffer);
-//     mesh->SetIndexBuffer(indexBuffer);
-//
-//     return mesh;
-// }
+     RHI::ShaderDesc fragDesc{};
+     fragDesc.entryPoint;
+     fragDesc.shaderPath = _fragPath;
+     fragDesc.stage = RHI::ShaderStage::Fragment;
+     fragDesc.type = RHI::ShaderType::Fragment;
+
+     if (std::filesystem::exists(_vertPath))
+         mat->SetVertexShader(std::move(device->CreateShader(vertDesc)));
+     else
+         throw std::runtime_error("Vertex shader path is invalid !");
+
+     if (std::filesystem::exists(_vertPath))
+         mat->SetFragmentShader(std::move(device->CreateShader(fragDesc)));
+     else
+         throw std::runtime_error("Fragment shader path is invalid !");
+
+     RHI::DescriptorBinding bind{};
+     bind.binding = 0;
+     bind.count   = 1;
+     bind.type    = RHI::DescriptorType::UniformBuffer;
+     bind.stages  = RHI::ShaderStage::Vertex;
+
+     RHI::DescriptorSetLayoutDesc descLayout{};
+     descLayout.bindings.push_back(bind);
+
+     RHI::IDescriptorSetLayout* descSetLayout = descriptorLayoutCache.GetOrCreate(*device, descLayout);
+
+     std::vector<RHI::Format> colorFormats{ RHI::Format::BGRA8_SRGB };
+
+     RHI::GraphicsPipelineDesc graphicsPipelineDesc{};
+     graphicsPipelineDesc.vertexShader   = mat->GetVertexShader();
+     graphicsPipelineDesc.fragmentShader = mat->GetFragmentShader();
+     graphicsPipelineDesc.layout         = descSetLayout;
+     graphicsPipelineDesc.colorFormats   = colorFormats;
+     graphicsPipelineDesc.depthFormat    = RHI::Format::D32_FLOAT_S8_UINT;
+     graphicsPipelineDesc.stencilFormat  = RHI::Format::D32_FLOAT_S8_UINT;
+
+     std::unique_ptr<RHI::IPipeline> pipeline = device->CreatePipeline(graphicsPipelineDesc);
+     mat->SetPipeline(std::move(pipeline));
+
+     mat->SetDescriptorSetLayout(descSetLayout);
+     mat->SetUniformBufferSize(_uniformBufferSize);
+     return mat;
+ }
+
+ MaterialInstance* Renderer::CreateMaterialInstance(Material& mat)
+{
+     LOG(logTemp, LogRenderer, "Create Material Instance...")
+     std::vector<std::unique_ptr<RHI::IUniformBuffer>> ubos;
+     for (uint32_t i = 0; i < swapchain->GetFrameCount(); i++)
+     {
+         std::unique_ptr<RHI::IUniformBuffer> ubo = device->CreateUniformBuffer(nullptr, (uint32_t)mat.GetUniformBufferSize());
+
+         ubos.push_back(std::move(ubo));
+     }
+
+     return new MaterialInstance(mat, std::move(ubos));
+ }
+
+ Mesh* Renderer::CreateMesh(const std::vector<Vertex>& vertex, const std::vector<uint16_t>& index)
+{
+     LOG(logTemp, LogRenderer, "Create Mesh...")
+     Mesh* mesh = new Mesh();
+
+     mesh->SetVertex(vertex);
+     mesh->SetIndex(index);
+
+     RHI::BufferDesc bvBuffer{};
+     bvBuffer.data = vertex.data();
+     bvBuffer.size = vertex.size() * sizeof(Vertex);
+     bvBuffer.type = RHI::BufferType::VertexBuffer;
+
+     RHI::BufferDesc biBuffer{};
+     biBuffer.data = index.data();
+     biBuffer.size = index.size() * sizeof(uint16_t);
+     biBuffer.type = RHI::BufferType::IndexBuffer;
+
+     std::unique_ptr<RHI::IBuffer> vertexBuffer = device->CreateBuffer(globalCommandpool.get(), bvBuffer);
+     std::unique_ptr<RHI::IBuffer> indexBuffer = device->CreateBuffer(globalCommandpool.get(), biBuffer);;
+
+     mesh->SetVertexBuffer(std::move(vertexBuffer));
+     mesh->SetIndexBuffer(std::move(indexBuffer));
+
+     return mesh;
+ }
 
 // void Renderer::DestroyMesh(Mesh* mesh)
 //{
@@ -227,24 +249,24 @@ void Renderer::CreateFrameResources()
     }
 }
 
-// RHI::Objet* Renderer::CreateContext(const RHI::ContextCreateInfo& info)
-//{
-//     LOG(logTemp, LogRenderer, "Create Context...")
-//     if (info.mesh == nullptr || info.materialInstance == nullptr)
-//     {
-//         LOG(logError, LogRenderer, "Context Creating failed, ContextInfo Mesh or Material not Set")
-//         return nullptr;
-//     }
-//
-//     RHI::Objet* context = new RHI::Objet();
-//
-//     context->materialInstance = info.materialInstance;
-//     context->meshRenderer     = info.mesh;
-//
-//     renderedInstances.push_back(context);
-//     return context;
-// }
-//
+ RHI::Objet* Renderer::CreateContext(const RHI::ContextCreateInfo& info)
+{
+     LOG(logTemp, LogRenderer, "Create Context...")
+     if (info.mesh == nullptr || info.materialInstance == nullptr)
+     {
+         LOG(logError, LogRenderer, "Context Creating failed, ContextInfo Mesh or Material not Set")
+         return nullptr;
+     }
+
+     RHI::Objet* context = new RHI::Objet();
+
+     context->materialInstance = info.materialInstance;
+     context->meshRenderer     = info.mesh;
+
+     renderedInstances.push_back(context);
+     return context;
+ }
+
 void Renderer::Finalize()
 {
     LOG(logInfo, LogRenderer, "Finalize all Context DescriptorSet...")

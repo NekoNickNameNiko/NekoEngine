@@ -13,8 +13,8 @@ class Mesh
         std::vector<Vertex>   vertex;
         std::vector<uint16_t> indices;
 
-        RHI::IBuffer* vertexBuffer = nullptr;
-        RHI::IBuffer* indexBuffer  = nullptr;
+        std::unique_ptr<RHI::IBuffer> vertexBuffer = nullptr;
+        std::unique_ptr<RHI::IBuffer> indexBuffer  = nullptr;
 
         RHI::IndexType indexType = RHI::IndexType::U16; // Default value
     public:
@@ -22,24 +22,24 @@ class Mesh
         Mesh()  = default;
         ~Mesh() = default;
 
-        void SetVertex(const std::vector<Vertex>& vertices)
+        void SetVertex(const std::vector<Vertex>& _vertices)
         {
-            vertex = vertices;
+            vertex = _vertices;
         }
 
-        void SetIndex(const std::vector<uint16_t>& indices)
+        void SetIndex(const std::vector<uint16_t>& _indices)
         {
-            this->indices = indices;
+            this->indices = _indices;
         }
 
-        void SetVertexBuffer(RHI::IBuffer* buffer)
+        void SetVertexBuffer(std::unique_ptr<RHI::IBuffer> _buffer)
         {
-            vertexBuffer = buffer;
+            vertexBuffer = std::move(_buffer);
         }
 
-        void SetIndexBuffer(RHI::IBuffer* buffer)
+        void SetIndexBuffer(std::unique_ptr<RHI::IBuffer> _buffer)
         {
-            indexBuffer = buffer;
+            indexBuffer = std::move(_buffer);
         }
 
         RHI::IndexType GetIndexType() const
@@ -49,12 +49,12 @@ class Mesh
 
         RHI::IBuffer* GetVertexBuffer() const
         {
-            return vertexBuffer;
+            return vertexBuffer.get();
         }
 
         RHI::IBuffer* GetIndexBuffer() const
         {
-            return indexBuffer;
+            return indexBuffer.get();
         }
 
         uint32_t GetIndexCount() const

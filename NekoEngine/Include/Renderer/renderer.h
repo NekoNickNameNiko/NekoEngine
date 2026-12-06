@@ -98,10 +98,10 @@ class Renderer
 
         // Resources
 
-        //RHI::Objet*       CreateContext(const RHI::ContextCreateInfo& info);
-        //Mesh*             CreateMesh(const std::vector<Vertex>& vertices, const std::vector<uint16_t>& indices);
-        //Material*         CreateMaterial(const char* vertPath, const char* fragPath, size_t _uniformBufferSize);
-        //MaterialInstance* CreateMaterialInstance(Material& mat);
+        RHI::Objet*       CreateContext(const RHI::ContextCreateInfo& info);
+        Mesh*             CreateMesh(const std::vector<Vertex>& vertices, const std::vector<uint16_t>& indices);
+        Material*         CreateMaterial(const char* vertPath, const char* fragPath, size_t _uniformBufferSize);
+        MaterialInstance* CreateMaterialInstance(Material& mat);
 
         //void DestroyMesh(Mesh* mesh);
         //void DestroyMaterial(Material* mat);

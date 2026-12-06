@@ -114,10 +114,32 @@ void RHI::CommandBufferVulkan::Reset()
 
 void RHI::CommandBufferVulkan::BeginRendering(const RenderingDesc& desc)
 {
+    std::vector<VkRenderingAttachmentInfo> colors;
+    for (auto& c : desc.colors)
+    {
+        VkRenderingAttachmentInfo a{};
+        a.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+        a.imageView = Helper::As<TextureVulkan>(c.target)->GetView();
+        a.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+        a.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR; // TODO : Use personal format
+        a.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+        a.clearValue.color = { { c.clear[0], c.clear[1], c.clear[2], c.clear[3]}};
+        colors.push_back(a);
+    }
+
+    VkRenderingInfo info{};
+    info.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
+    info.renderArea = { { 0, 0 },{ desc.width, desc.height } };
+    info.layerCount = 1;
+    info.colorAttachmentCount = static_cast<uint32_t>(colors.size());
+    info.pColorAttachments = colors.data();
+
+    vkCmdBeginRendering(commandBuffer, &info);
 }
 
 void RHI::CommandBufferVulkan::EndRendering()
 {
+    vkCmdEndRendering(commandBuffer);
 }
 
 void RHI::CommandBufferVulkan::TransitionTexture(ITexture* tex, ResourceState from, ResourceState to)
