@@ -11,9 +11,10 @@ namespace RHI
 {
     class SemaphoreVulkan : public ISemaphore
     {
-        VkSemaphore_T* semaphore = nullptr;
+            VkSemaphore_T* semaphore = nullptr;
 
             class DeviceVulkan& device;
+
         public:
 
             explicit SemaphoreVulkan(DeviceVulkan& _device);

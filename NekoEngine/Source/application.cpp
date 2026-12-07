@@ -48,15 +48,15 @@ void Application::MainLoop()
     renderer.Init(window.get(), RHI::RHI_API::Vulkan);
 
     // Init all resources
-     Mesh* mesh = renderer.CreateMesh(vertices, indices);
-     Material* M_default = renderer.CreateMaterial("Assets/Shaders/default.vert.spv", "Assets/Shaders/default.frag.spv", sizeof(UniformBufferObject));
-     MaterialInstance* MI_default = renderer.CreateMaterialInstance(*M_default);
+    Mesh*             mesh       = renderer.CreateMesh(vertices, indices);
+    Material*         M_default  = renderer.CreateMaterial("Assets/Shaders/default.vert.spv", "Assets/Shaders/default.frag.spv", sizeof(UniformBufferObject));
+    MaterialInstance* MI_default = renderer.CreateMaterialInstance(*M_default);
 
-     MeshRenderer meshRenderer;
-     meshRenderer.SetMesh(mesh);
-     meshRenderer.SetMaterialInstance(MI_default);
+    MeshRenderer meshRenderer;
+    meshRenderer.SetMesh(mesh);
+    meshRenderer.SetMaterialInstance(MI_default);
 
-     renderer.CreateContext({ .materialInstance = MI_default, .mesh = &meshRenderer });
+    renderer.CreateContext({ .materialInstance = MI_default, .mesh = &meshRenderer });
 
     renderer.Finalize();
 
@@ -72,6 +72,7 @@ void Application::MainLoop()
     // Main loop
     while (running)
     {
+        // TODO : Move to window
         SDL_Event event;
 
         while (SDL_PollEvent(&event))
@@ -123,7 +124,13 @@ void Application::MainLoop()
     }
 
     renderer.WaitIdle();
-    // renderer.DestroyMesh(mesh);
-    // renderer.DestroyMaterialInstance(MI_default);
-    // renderer.DestroyMaterial(M_default);
+    renderer.DestroyMesh(mesh);
+    renderer.DestroyMaterialInstance(MI_default);
+    renderer.DestroyMaterial(M_default);
+}
+
+void Application::Cleanup()
+{
+    renderer.Shutdown();
+    window.reset();
 }

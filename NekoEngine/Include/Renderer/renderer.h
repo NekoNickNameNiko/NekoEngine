@@ -51,6 +51,7 @@ namespace RHI
         public:
 
             class IDescriptorSetLayout* GetOrCreate(IDevice&, const DescriptorSetLayoutDesc&);
+            void Clear();
     };
 } // namespace RHI
 
@@ -103,9 +104,9 @@ class Renderer
         Material*         CreateMaterial(const char* vertPath, const char* fragPath, size_t _uniformBufferSize);
         MaterialInstance* CreateMaterialInstance(Material& mat);
 
-        //void DestroyMesh(Mesh* mesh);
-        //void DestroyMaterial(Material* mat);
-        //void DestroyMaterialInstance(MaterialInstance* instance);
+        void DestroyMesh(Mesh* mesh);
+        void DestroyMaterial(Material* mat);
+        void DestroyMaterialInstance(MaterialInstance* instance);
 
     private:
 

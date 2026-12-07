@@ -9,7 +9,7 @@ Window::SDLWindow::SDLWindow(const WindowDesc& _windowDesc)
 {
     if (SDL_Init(SDL_INIT_VIDEO) != 0)
     {
-        LOG(logFatal, LogSDLWindow, "SDL_Init failed: ", SDL_GetError());
+        LOG(logFatal, LogSDLWindow, "SDL_Init failed: ", SDL_GetError())
         return;
     }
     SDL_WindowFlags windowFlag = Helper::ToSDL(windowDesc.params.windowFlags);
@@ -33,6 +33,7 @@ Window::SDLWindow::SDLWindow(const WindowDesc& _windowDesc)
 
 Window::SDLWindow::~SDLWindow()
 {
+    LOG(logInfo, LogSDLWindow, "SDL_Window destroy")
     SDL_DestroyWindow(window);
     SDL_Quit();
 }

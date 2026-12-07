@@ -184,6 +184,7 @@ RHI::PipelineVulkan::PipelineVulkan(DeviceVulkan& _device, const GraphicsPipelin
 
 RHI::PipelineVulkan::~PipelineVulkan()
 {
+    LOG(logInfo, LogRHIPipelineVulkan, "Pipeline destroy");
     vkDestroyPipeline(device.GetHandle(), graphicsPipeline, nullptr);
     vkDestroyPipelineLayout(device.GetHandle(), pipelineLayout, nullptr);
 }

@@ -3,7 +3,7 @@
 #include <RHI/Include/rhi_pch.h>
 #include <RHI/Include/i_command_pool.h>
 
-DECLARE_LOG_CATEGORY_EXTERN(LogCommandPoolVulkan)
+DECLARE_LOG_CATEGORY_EXTERN(LogRHICommandPoolVulkan)
 
 struct VkCommandPool_T;
 

@@ -17,6 +17,7 @@ RHI::ShaderVulkan::ShaderVulkan(DeviceVulkan& _device, const ShaderDesc& _desc)
 
 RHI::ShaderVulkan::~ShaderVulkan()
 {
+    LOG(logInfo, LogRHIShaderVulkan, "Shader module destroy");
     vkDestroyShaderModule(device.GetHandle(), shaderModule, nullptr);
 }
 

@@ -17,6 +17,7 @@ RHI::UniformBufferVulkan::UniformBufferVulkan(DeviceVulkan& _device, const void*
 
 RHI::UniformBufferVulkan::~UniformBufferVulkan()
 {
+    LOG(logInfo, LogRHIUniformBufferVulkan, "Uniform buffer destroy");
     vkDestroyBuffer(device.GetHandle(), handle, nullptr);
     vkFreeMemory(device.GetHandle(), memory, nullptr);
 }

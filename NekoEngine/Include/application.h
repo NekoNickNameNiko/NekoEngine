@@ -7,7 +7,7 @@
 DECLARE_LOG_CATEGORY_EXTERN(LogRHIVulkan)
 DECLARE_LOG_CATEGORY_EXTERN(LogApplication)
 
-const uint32_t WIDTH = 800;
+const uint32_t WIDTH  = 800;
 const uint32_t HEIGHT = 600;
 
 // Only test
@@ -26,7 +26,7 @@ class Application
     private:
 
         std::unique_ptr<Window::IWindow> window;
-        Renderer renderer;
+        Renderer                         renderer;
 
         // Feature
         // Resize
@@ -36,11 +36,11 @@ class Application
 
         static void framebufferResizeCallback(void* window, int width, int height)
         {
-            Application* app = static_cast<Application*>(SDL_GetWindowData((SDL_Window*)window, "app"));
+            Application* app        = static_cast<Application*>(SDL_GetWindowData((SDL_Window*)window, "app"));
             app->framebufferResized = true;
         }
 
         void MainLoop();
 
-        void Cleanup() { renderer.Shutdown(); }
+        void Cleanup();
 };

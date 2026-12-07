@@ -1,5 +1,7 @@
 #pragma once
 
+#include <memory>
+
 namespace RHI
 {
     class IPipeline;
@@ -22,46 +24,26 @@ class Material
         size_t m_uniformBufferSize;
 
     public:
+        ~Material();
 
         bool b_needUpdate = false;
 
-        void SetPipeline(std::unique_ptr<RHI::IPipeline> _p)
-        {
-            m_pipeline = std::move(_p);
-            b_needUpdate = true;
-        }
+        void SetPipeline(std::unique_ptr<RHI::IPipeline> _p);
 
-        void SetVertexShader(std::unique_ptr<RHI::IShader> _vs)
-        {
-            m_vertexShader = std::move(_vs);
-            b_needUpdate = true;
-        }
+        void SetVertexShader(std::unique_ptr<RHI::IShader> _vs);
 
-        void SetFragmentShader(std::unique_ptr<RHI::IShader> _fs)
-        {
-            m_fragmentShader = std::move(_fs);
-            b_needUpdate = true;
-        }
+        void SetFragmentShader(std::unique_ptr<RHI::IShader> _fs);
 
-        void SetDescriptorSetLayout(RHI::IDescriptorSetLayout* _layout)
-        {
-            m_descriptorSetLayout = _layout;
-            b_needUpdate = true;
-        }
+        void SetDescriptorSetLayout(RHI::IDescriptorSetLayout* _layout);
 
-        void SetUniformBufferSize(size_t _size)
-        {
-            m_uniformBufferSize = _size;
-            b_needUpdate = true;
-        }
+        void SetUniformBufferSize(size_t _size);
+        RHI::IPipeline* GetPipeline();
 
-        RHI::IPipeline* GetPipeline() { return m_pipeline.get(); }
+        RHI::IShader* GetVertexShader();
 
-        RHI::IShader* GetVertexShader() { return m_vertexShader.get(); }
+        RHI::IShader* GetFragmentShader();
 
-        RHI::IShader* GetFragmentShader() { return m_fragmentShader.get(); }
+        RHI::IDescriptorSetLayout* GetDescriptorSetLayout();
 
-        RHI::IDescriptorSetLayout* GetDescriptorSetLayout() { return m_descriptorSetLayout; }
-
-        size_t GetUniformBufferSize() const { return m_uniformBufferSize; }
+        size_t GetUniformBufferSize() const;
 };

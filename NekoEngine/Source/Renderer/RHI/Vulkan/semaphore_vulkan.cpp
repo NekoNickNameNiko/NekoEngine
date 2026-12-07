@@ -20,6 +20,6 @@ RHI::SemaphoreVulkan::SemaphoreVulkan(DeviceVulkan& _device)
 
 RHI::SemaphoreVulkan::~SemaphoreVulkan()
 {
+    LOG(logInfo, LogRHISemaphoreVulkan, "Semaphore destroy");
     vkDestroySemaphore(device.GetHandle(), semaphore, nullptr);
-    LOG(logInfo, LogRHISemaphoreVulkan, "Destroy semaphore");
 }

@@ -4,7 +4,7 @@
 
 #include <RHI/Include/rhi_pch.h>
 
-DECLARE_LOG_CATEGORY_EXTERN(LogInstanceVulkan)
+DECLARE_LOG_CATEGORY_EXTERN(LogRHIInstanceVulkan)
 
 struct VkInstance_T;
 struct VkDebugUtilsMessengerCreateInfoEXT;

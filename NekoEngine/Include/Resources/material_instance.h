@@ -26,7 +26,7 @@ class MaterialInstance
 public:
 
 	MaterialInstance(Material& _material, std::vector<std::unique_ptr<RHI::IUniformBuffer>> _ubos);
-
+	~MaterialInstance();
 	void SetTexture(const std::string& _name, Texture _texture);
 	void SetFloat(const std::string& _name, float _value);
 	void SetVec3(const std::string& _name, const Math::Vector3& _value);

@@ -4,7 +4,7 @@
 #include <stdexcept>
 #include <memory>
 
-DEFINE_LOG_CATEGORY(LogSurfaceVulkan)
+DEFINE_LOG_CATEGORY(LogRHISurfaceVulkan)
 using namespace RHI;
 
 RHI::SurfaceVulkan::SurfaceVulkan(InstanceVulkan& _instance, void* _window)
@@ -13,13 +13,13 @@ RHI::SurfaceVulkan::SurfaceVulkan(InstanceVulkan& _instance, void* _window)
     // TODO : Move to window::SDLWindow
     if (!(bool)SDL_Vulkan_CreateSurface(static_cast<SDL_Window*>(_window), instance.GetVulkanInstanceHandle(), &surface))
     {
-        LOG(logFatal, LogSurfaceVulkan, "failed to create window surface !")
+        LOG(logFatal, LogRHISurfaceVulkan, "failed to create window surface !")
     }
-    LOG(logInfo, LogSurfaceVulkan, "success to create window surface")
+    LOG(logInfo, LogRHISurfaceVulkan, "success to create window surface")
 }
 
 RHI::SurfaceVulkan::~SurfaceVulkan()
 {
+    LOG(logInfo, LogRHISurfaceVulkan, "Window Surface destroy")
     vkDestroySurfaceKHR(instance.GetVulkanInstanceHandle(), surface, nullptr);
-    LOG(logInfo, LogSurfaceVulkan, "success to destroy window surface")
 }

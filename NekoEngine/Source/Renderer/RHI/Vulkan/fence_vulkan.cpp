@@ -21,6 +21,7 @@ RHI::FenceVulkan::FenceVulkan(DeviceVulkan& _device, bool _signaled)
 
 RHI::FenceVulkan::~FenceVulkan()
 {
+    LOG(logInfo, LogRHIFenceVulkan, "Fence destroy");
     vkDestroyFence(device.GetHandle(), fence, nullptr);
 }
 

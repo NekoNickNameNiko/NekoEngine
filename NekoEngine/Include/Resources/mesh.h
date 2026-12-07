@@ -2,6 +2,7 @@
 
 #include <RHI/Include/i_type.h>
 #include <vector>
+#include <memory>
 
 namespace RHI
 {
@@ -20,7 +21,7 @@ class Mesh
     public:
 
         Mesh()  = default;
-        ~Mesh() = default;
+        ~Mesh();
 
         void SetVertex(const std::vector<Vertex>& _vertices)
         {

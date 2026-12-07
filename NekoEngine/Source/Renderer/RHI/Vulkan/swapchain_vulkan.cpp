@@ -35,6 +35,16 @@ RHI::SwapchainVulkan::SwapchainVulkan(DeviceVulkan& _device, Window::IWindow* _w
 
 RHI::SwapchainVulkan::~SwapchainVulkan()
 {
+    LOG(logInfo, LogRHISwapchainVulkan, "Destroying Semaphore");
+    for (SemaphoreVulkan* sem : imageAvailable)
+    {
+        delete sem;
+    }
+    for (SemaphoreVulkan* sem : renderFinished)
+    {
+        delete sem;
+    }
+    LOG(logInfo, LogRHISwapchainVulkan, "Swapchain destroy");
     vkDestroySwapchainKHR(device.GetHandle(), swapchainState->handle, nullptr);
 }
 

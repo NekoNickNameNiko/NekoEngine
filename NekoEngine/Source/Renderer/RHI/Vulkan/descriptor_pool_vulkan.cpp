@@ -36,5 +36,6 @@ RHI::DescriptorPoolVulkan::DescriptorPoolVulkan(DeviceVulkan& _device, uint32_t 
 
 RHI::DescriptorPoolVulkan::~DescriptorPoolVulkan()
 {
+    LOG(logInfo, LogRHIDescriptorPoolVulkan, "Descriptor Pool destroy");
     vkDestroyDescriptorPool(device.GetHandle(), descriptorPool, nullptr);
 }

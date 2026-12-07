@@ -27,6 +27,7 @@ RHI::BufferVulkan::BufferVulkan(DeviceVulkan& _device, ICommandPool* _commandPoo
 
 RHI::BufferVulkan::~BufferVulkan()
 {
+    LOG(logInfo, LogRHIBufferVulkan, (bufferDesc.type == BufferType::VertexBuffer ? "Vertex" : "Index"), " buffer destroy")
     vkDestroyBuffer(device.GetHandle(), handle, nullptr);
     vkFreeMemory(device.GetHandle(), memory, nullptr);
 }

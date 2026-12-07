@@ -19,7 +19,7 @@ namespace RHI
         public:
 
             explicit DescriptorSetVulkan(class DeviceVulkan& _device, class IDescriptorSetLayout* _layout, class IDescriptorPool* _pool, class IUniformBuffer* _uniformBuffer);
-            ~DescriptorSetVulkan() override;
+            ~DescriptorSetVulkan() = default;
 
             VkDescriptorSet_T*& GetHandle()
             {

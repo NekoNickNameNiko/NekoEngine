@@ -90,7 +90,9 @@ RHI::DeviceVulkan::DeviceVulkan(Window::IWindow* _window) : window(_window)
 
 RHI::DeviceVulkan::~DeviceVulkan()
 {
+    LOG(logInfo, LogRHIDeviceVulkan, "Device destroy");
     vkDestroyDevice(device, nullptr);
+    instance.reset();
 }
 
 Result RHI::DeviceVulkan::Submit(ICommandBuffer* _cmdBuffer, ISwapchain* _swapchain, IFence* _fence)

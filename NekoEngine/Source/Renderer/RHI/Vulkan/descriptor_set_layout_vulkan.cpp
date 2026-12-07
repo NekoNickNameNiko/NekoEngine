@@ -38,5 +38,6 @@ RHI::DescriptorSetLayoutVulkan::DescriptorSetLayoutVulkan(DeviceVulkan& _device,
 
 RHI::DescriptorSetLayoutVulkan::~DescriptorSetLayoutVulkan()
 {
+    LOG(logInfo, LogRHIDescriptorSetLayoutVulkan, "Descriptor Set Layout destroy");
     vkDestroyDescriptorSetLayout(device.GetHandle(), descriptorSetLayout, nullptr);
 }

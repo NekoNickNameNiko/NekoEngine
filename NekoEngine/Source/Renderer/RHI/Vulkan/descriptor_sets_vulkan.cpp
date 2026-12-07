@@ -43,7 +43,3 @@ RHI::DescriptorSetVulkan::DescriptorSetVulkan(DeviceVulkan& _device, IDescriptor
 
     vkUpdateDescriptorSets(device.GetHandle(), 1, &descriptorWrite, 0, nullptr);
 }
-
-RHI::DescriptorSetVulkan::~DescriptorSetVulkan()
-{
-}

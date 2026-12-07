@@ -2,7 +2,7 @@
 
 #include <RHI/Include/rhi_pch.h>
 
-DECLARE_LOG_CATEGORY_EXTERN(LogSurfaceVulkan)
+DECLARE_LOG_CATEGORY_EXTERN(LogRHISurfaceVulkan)
 
 struct VkSurfaceKHR_T;
 namespace RHI

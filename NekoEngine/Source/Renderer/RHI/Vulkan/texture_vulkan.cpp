@@ -21,6 +21,7 @@ RHI::TextureVulkan::TextureVulkan(DeviceVulkan& dev, VkImage_T* existing, uint32
 
 RHI::TextureVulkan::~TextureVulkan()
 {
+    LOG(logInfo, LogTextureVulkan, "Texture destroy");
     if (view)
         vkDestroyImageView(device.GetHandle(), view, nullptr);
 }
