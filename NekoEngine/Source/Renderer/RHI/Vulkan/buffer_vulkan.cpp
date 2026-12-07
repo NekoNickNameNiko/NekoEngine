@@ -21,13 +21,13 @@ RHI::BufferVulkan::BufferVulkan(DeviceVulkan& _device, ICommandPool* _commandPoo
     }
     else
     {
-        LOG(logFatal, LogRHIBufferVulkan, "Trying to create a buffer other than Index/Vertex buffer")
+        LOG(logFatal, LogRHIBufferVulkan, "Trying to create a buffer other than Index/Vertex buffer");
     }
 }
 
 RHI::BufferVulkan::~BufferVulkan()
 {
-    LOG(logInfo, LogRHIBufferVulkan, (bufferDesc.type == BufferType::VertexBuffer ? "Vertex" : "Index"), " buffer destroy")
+    LOG(logInfo, LogRHIBufferVulkan, (bufferDesc.type == BufferType::VertexBuffer ? "Vertex" : "Index"), " buffer destroy");
     vkDestroyBuffer(device.GetHandle(), handle, nullptr);
     vkFreeMemory(device.GetHandle(), memory, nullptr);
 }
@@ -114,8 +114,8 @@ void RHI::BufferVulkan::CopyBuffer(ICommandPool* _commandPool, VkBuffer_T* _srcB
 void RHI::BufferVulkan::CreateVertexBuffer(ICommandPool* _commandPool)
 {
     LOG(logTemp, LogRHIBufferVulkan, "Create Vertex Buffer!");
-    VkBuffer       stagingBuffer;
-    VkDeviceMemory stagingBufferMemory;
+    VkBuffer       stagingBuffer = VK_NULL_HANDLE;
+    VkDeviceMemory stagingBufferMemory = VK_NULL_HANDLE;
     CreateBuffer(bufferDesc.size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, stagingBuffer, stagingBufferMemory);
 
     void* data;
@@ -133,8 +133,8 @@ void RHI::BufferVulkan::CreateVertexBuffer(ICommandPool* _commandPool)
 void RHI::BufferVulkan::CreateIndexBuffer(ICommandPool* _commandPool)
 {
     LOG(logTemp, LogRHIBufferVulkan, "Create Index Buffer!");
-    VkBuffer       stagingBuffer;
-    VkDeviceMemory stagingBufferMemory;
+    VkBuffer       stagingBuffer = VK_NULL_HANDLE;
+    VkDeviceMemory stagingBufferMemory = VK_NULL_HANDLE;
     CreateBuffer(bufferDesc.size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, stagingBuffer, stagingBufferMemory);
     void* data;
     vkMapMemory(device.GetHandle(), stagingBufferMemory, 0, bufferDesc.size, 0, &data);

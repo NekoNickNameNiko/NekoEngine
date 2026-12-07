@@ -14,28 +14,28 @@ DEFINE_LOG_CATEGORY(LogRenderer)
 
 void Renderer::Init(Window::IWindow* _window, RHI::RHI_API api)
 {
-    LOG(logInfo, LogRenderer, "Start Initialization")
+    LOG(logInfo, LogRenderer, "Start Initialization");
     window = _window;
     switch (api)
     {
         case RHI::RHI_API::Vulkan:
             {
-                LOG(logInfo, LogRenderer, "Initializing Vulkan Renderer...")
+            LOG(logInfo, LogRenderer, "Initializing Vulkan Renderer...");
                 device = RHI::CreateDevice(RHI::RHI_API::Vulkan, window);
             }
             break;
         case RHI::RHI_API::None:
-            LOG(logFatal, LogRenderer, "No RHI API selected!")
+            LOG(logFatal, LogRenderer, "No RHI API selected!");
             break;
         default:
-            LOG(logFatal, LogRenderer, "Unsupported RHI API selected!")
+            LOG(logFatal, LogRenderer, "Unsupported RHI API selected!");
             break;
     }
     if (device == nullptr)
         return;
 
     CreateFrameResources();
-    LOG(logInfo, LogRenderer, "End Initialization")
+    LOG(logInfo, LogRenderer, "End Initialization");
 }
 
 void Renderer::WaitIdle()
@@ -55,7 +55,7 @@ void Renderer::RecreateFrames()
 
 void Renderer::Shutdown()
 {
-    LOG(logInfo, LogRenderer, "Renderer Shutdown...")
+    LOG(logInfo, LogRenderer, "Renderer Shutdown...");
 
     descriptorLayoutCache.Clear();
     descriptorPool.reset();
@@ -123,7 +123,7 @@ void Renderer::UpdateUniformBuffers(const void* data, size_t size)
 
 Material* Renderer::CreateMaterial(const char* _vertPath, const char* _fragPath, size_t _uniformBufferSize)
 {
-    LOG(logTemp, LogRenderer, "Create Material...")
+    LOG(logTemp, LogRenderer, "Create Material...");
     Material* mat = new Material();
 
     RHI::ShaderDesc vertDesc{};
@@ -141,12 +141,12 @@ Material* Renderer::CreateMaterial(const char* _vertPath, const char* _fragPath,
     if (std::filesystem::exists(_vertPath))
         mat->SetVertexShader(std::move(device->CreateShader(vertDesc)));
     else
-        throw std::runtime_error("Vertex shader path is invalid !");
+        LOG(logFatal, LogRenderer, "Vertex shader path is invalid !");
 
     if (std::filesystem::exists(_vertPath))
         mat->SetFragmentShader(std::move(device->CreateShader(fragDesc)));
     else
-        throw std::runtime_error("Fragment shader path is invalid !");
+        LOG(logFatal, LogRenderer, "Fragment shader path is invalid !");
 
     RHI::DescriptorBinding bind{};
     bind.binding = 0;
@@ -179,7 +179,7 @@ Material* Renderer::CreateMaterial(const char* _vertPath, const char* _fragPath,
 
 MaterialInstance* Renderer::CreateMaterialInstance(Material& mat)
 {
-    LOG(logTemp, LogRenderer, "Create Material Instance...")
+    LOG(logTemp, LogRenderer, "Create Material Instance...");
     std::vector<std::unique_ptr<RHI::IUniformBuffer>> ubos;
     for (uint32_t i = 0; i < swapchain->GetFrameCount(); i++)
     {
@@ -193,7 +193,7 @@ MaterialInstance* Renderer::CreateMaterialInstance(Material& mat)
 
 Mesh* Renderer::CreateMesh(const std::vector<Vertex>& vertex, const std::vector<uint16_t>& index)
 {
-    LOG(logTemp, LogRenderer, "Create Mesh...")
+    LOG(logTemp, LogRenderer, "Create Mesh...");
     Mesh* mesh = new Mesh();
 
     mesh->SetVertex(vertex);
@@ -236,7 +236,7 @@ void Renderer::DestroyMaterialInstance(MaterialInstance* _instance)
 
 void Renderer::CreateFrameResources()
 {
-    LOG(logInfo, LogRenderer, "Creating Frame Resource...")
+    LOG(logInfo, LogRenderer, "Creating Frame Resource...");
     swapchain         = device->CreateSwapchain();
     globalCommandpool = device->CreateCommandPool();
     for (auto& f : frameContext)
@@ -250,10 +250,10 @@ void Renderer::CreateFrameResources()
 
 RHI::Objet* Renderer::CreateContext(const RHI::ContextCreateInfo& info)
 {
-    LOG(logTemp, LogRenderer, "Create Context...")
+    LOG(logTemp, LogRenderer, "Create Context...");
     if (info.mesh == nullptr || info.materialInstance == nullptr)
     {
-        LOG(logError, LogRenderer, "Context Creating failed, ContextInfo Mesh or Material not Set")
+        LOG(logError, LogRenderer, "Context Creating failed, ContextInfo Mesh or Material not Set");
         return nullptr;
     }
 
@@ -268,7 +268,7 @@ RHI::Objet* Renderer::CreateContext(const RHI::ContextCreateInfo& info)
 
 void Renderer::Finalize()
 {
-    LOG(logInfo, LogRenderer, "Finalize all Context DescriptorSet...")
+    LOG(logInfo, LogRenderer, "Finalize all Context DescriptorSet...");
     descriptorPool = device->CreateDescriptorPool(swapchain->GetFrameCount() * renderedInstances.size());
 
     for (auto& context : renderedInstances)
@@ -297,7 +297,7 @@ void Renderer::DrawFrame()
     }
     else if (result != RHI::Result::Success)
     {
-        LOG(logFatal, LogRenderer, "failed to acquire swap chain image!")
+        LOG(logFatal, LogRenderer, "failed to acquire swap chain image!");
     }
 
     frameContext[currentFrame].inFlightFences->ResetFence();
@@ -314,7 +314,7 @@ void Renderer::DrawFrame()
     }
     else if (result != RHI::Result::Success)
     {
-        LOG(logFatal, LogRenderer, "failed to present swap chain image!")
+        LOG(logFatal, LogRenderer, "failed to present swap chain image!");
     }
 
     currentFrame = (currentFrame + 1) % FRAMES_IN_FLIGHT;

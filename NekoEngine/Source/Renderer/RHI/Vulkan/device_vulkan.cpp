@@ -188,7 +188,7 @@ void RHI::DeviceVulkan::PickPhysicalDevice(VkInstance_T* _instance, VkSurfaceKHR
 
     if (deviceCount == 0)
     {
-        throw std::runtime_error("failed to find GPUs with Vulkan support!");
+        LOG(logFatal, LogRHIDeviceVulkan, "failed to find GPUs with Vulkan support!");
     }
 
     std::vector<VkPhysicalDevice> physicalDevices(deviceCount);
@@ -207,7 +207,7 @@ void RHI::DeviceVulkan::PickPhysicalDevice(VkInstance_T* _instance, VkSurfaceKHR
 
     if (m_physicalDevice == VK_NULL_HANDLE)
     {
-        throw std::runtime_error("failed to find a suitable GPU!");
+        LOG(logFatal, LogRHIDeviceVulkan, "failed to find a suitable GPU!");
     }
 }
 
@@ -231,7 +231,7 @@ SwapChainSupportDetails RHI::DeviceVulkan::QuerySwapChainSupport(VkSurfaceKHR_T*
 
     vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_physicalDevice, _surface, &details.capabilities);
 
-    uint32_t formatCount;
+    uint32_t formatCount = 0;
     vkGetPhysicalDeviceSurfaceFormatsKHR(m_physicalDevice, _surface, &formatCount, nullptr);
 
     if (formatCount != 0)
@@ -240,7 +240,7 @@ SwapChainSupportDetails RHI::DeviceVulkan::QuerySwapChainSupport(VkSurfaceKHR_T*
         vkGetPhysicalDeviceSurfaceFormatsKHR(m_physicalDevice, _surface, &formatCount, details.formats.data());
     }
 
-    uint32_t presentModeCount;
+    uint32_t presentModeCount = 0;
     vkGetPhysicalDeviceSurfacePresentModesKHR(m_physicalDevice, _surface, &presentModeCount, nullptr);
 
     if (presentModeCount != 0)
@@ -260,10 +260,10 @@ bool RHI::DeviceVulkan::CheckDeviceExtensionSupport() const
     vkEnumerateDeviceExtensionProperties(m_physicalDevice, nullptr, &extensionCount, availableExtensions.data());
 
     std::set<std::string> requiredExtensions(kDeviceExtensions.begin(), kDeviceExtensions.end());
-    LOG(logTemp, LogRHIDeviceVulkan, extensionCount, " extensions supported")
+    LOG(logTemp, LogRHIDeviceVulkan, extensionCount, " extensions supported");
     for (const auto& extension : availableExtensions)
     {
-        LOG(logTemp, LogRHIDeviceVulkan, extension.extensionName)
+        LOG(logTemp, LogRHIDeviceVulkan, extension.extensionName);
         requiredExtensions.erase(extension.extensionName);
     }
 

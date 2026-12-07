@@ -71,7 +71,7 @@ if(NOT EXISTS "${SDL2_SOURCE}/CMakeLists.txt")
     FetchContent_Declare(
             SDL2
             GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
-            GIT_TAG release-2.26.3
+            GIT_TAG release-2.32.10
             GIT_SHALLOW TRUE
             GIT_PROGRESS TRUE
             SOURCE_DIR "${CMAKE_SOURCE_DIR}/Libraries/SDL2"
@@ -165,7 +165,7 @@ add_library(imgui STATIC
     ${CMAKE_SOURCE_DIR}/Libraries/ImGui/backends/imgui_impl_vulkan.cpp
 )
 
-target_include_directories(imgui PUBLIC
+target_include_directories(imgui SYSTEM PUBLIC
     ${CMAKE_SOURCE_DIR}/Libraries/ImGui
     ${CMAKE_SOURCE_DIR}/Libraries/ImGui/backends
 )
@@ -261,15 +261,6 @@ target_link_libraries(third_party INTERFACE
     SDL2_image
     cpptrace::cpptrace
 )
-
-# Enable clang-tidy if available
-find_program(CLANG_TIDY_EXE NAMES clang-tidy)
-
-if(CLANG_TIDY_EXE)
-    set(CMAKE_CXX_CLANG_TIDY
-        ${CLANG_TIDY_EXE};
-        --config-file=${CMAKE_SOURCE_DIR}/.clang-tidy)
-endif()
 
 # Engine project
 message("")

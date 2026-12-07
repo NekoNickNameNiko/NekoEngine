@@ -11,15 +11,15 @@ RHI::SurfaceVulkan::SurfaceVulkan(InstanceVulkan& _instance, void* _window)
     : instance(_instance)
 {
     // TODO : Move to window::SDLWindow
-    if (!(bool)SDL_Vulkan_CreateSurface(static_cast<SDL_Window*>(_window), instance.GetVulkanInstanceHandle(), &surface))
+    if (!static_cast<bool>(SDL_Vulkan_CreateSurface(static_cast<SDL_Window*>(_window), instance.GetVulkanInstanceHandle(), &surface)))
     {
-        LOG(logFatal, LogRHISurfaceVulkan, "failed to create window surface !")
+        LOG(logFatal, LogRHISurfaceVulkan, "failed to create window surface !");
     }
-    LOG(logInfo, LogRHISurfaceVulkan, "success to create window surface")
+    LOG(logInfo, LogRHISurfaceVulkan, "success to create window surface");
 }
 
 RHI::SurfaceVulkan::~SurfaceVulkan()
 {
-    LOG(logInfo, LogRHISurfaceVulkan, "Window Surface destroy")
+    LOG(logInfo, LogRHISurfaceVulkan, "Window Surface destroy");
     vkDestroySurfaceKHR(instance.GetVulkanInstanceHandle(), surface, nullptr);
 }

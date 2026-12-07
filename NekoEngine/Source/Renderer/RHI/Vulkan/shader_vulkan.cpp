@@ -27,7 +27,7 @@ std::vector<char> RHI::ShaderVulkan::ReadFile(const std::string& filename)
 
     if (!file.is_open())
     {
-        LOG(logFatal, LogRHIShaderVulkan,"failed to open file!")
+        LOG(logFatal, LogRHIShaderVulkan, "failed to open file!");
     }
 
     size_t            fileSize = (size_t)file.tellg();
@@ -48,10 +48,10 @@ VkShaderModule_T* RHI::ShaderVulkan::CreateShaderModule(const std::vector<char>&
     createInfo.codeSize = code.size();
     createInfo.pCode    = reinterpret_cast<const uint32_t*>(code.data());
 
-    VkShaderModule shaderModule;
+    VkShaderModule shaderModule = VK_NULL_HANDLE;
     if (vkCreateShaderModule(device.GetHandle(), &createInfo, nullptr, &shaderModule) != VK_SUCCESS)
     {
-        throw std::runtime_error("failed to create shader module!");
+        LOG(logFatal, LogRHIShaderVulkan,"Failed to create shader module!");
     }
 
     return shaderModule;

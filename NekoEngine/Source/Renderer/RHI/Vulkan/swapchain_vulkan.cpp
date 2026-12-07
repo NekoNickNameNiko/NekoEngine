@@ -59,7 +59,7 @@ RHI::Result RHI::SwapchainVulkan::AcquireNextImage(int _frameIndex)
     }
     else if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR)
     {
-        LOG(logFatal, LogRHISwapchainVulkan, "failed to acquire swap chain image!")
+        LOG(logFatal, LogRHISwapchainVulkan, "failed to acquire swap chain image!");
     }
     return RHI::Result::Success;
 }
@@ -96,16 +96,17 @@ RHI::Result RHI::SwapchainVulkan::Resize()
 {
     device.WaitIdle();
 
-    int width, height;
+    int width = 0;
+        int height = 0;
     SDL_Vulkan_GetDrawableSize(static_cast<SDL_Window*>(window->GetHandle()), &width, &height);
     if (width == 0 || height == 0)
         return Result::Minimized;
 
-    LOG(logInfo, LogRHISwapchainVulkan, "Screen Size Edited, update swapchain...")
+    LOG(logInfo, LogRHISwapchainVulkan, "Screen Size Edited, update swapchain...");
     std::unique_ptr<SwapchainState> old = std::move(swapchainState);
     if (CreateSwapchain(old->handle) != RHI::Result::Success)
     {
-        LOG(logWarning, LogRHISwapchainVulkan, "Screen Size Edited, update swapchain failed")
+        LOG(logWarning, LogRHISwapchainVulkan, "Screen Size Edited, update swapchain failed");
         swapchainState = std::move(old);
     }
     else
@@ -203,7 +204,8 @@ namespace RHI
             return _capabilities.currentExtent;
         }
 
-        int width, height;
+        int width = 0;
+        int height = 0;
         SDL_Vulkan_GetDrawableSize(static_cast<SDL_Window*>(_window), &width, &height);
 
         VkExtent2D actualExtent = { static_cast<uint32_t>(width), static_cast<uint32_t>(height) };
@@ -263,7 +265,7 @@ RHI::Result RHI::SwapchainVulkan::CreateSwapchain(VkSwapchainKHR_T* _oldSwapchai
 
     if (vkCreateSwapchainKHR(device.GetHandle(), &createInfo, nullptr, &swapchainState->handle) != VK_SUCCESS)
     {
-        LOG(logError, LogRHISwapchainVulkan, "failed to create swap chain!")
+        LOG(logError, LogRHISwapchainVulkan, "failed to create swap chain!");
         return RHI::Result::Error;
     }
     std::vector<VkImage> images(imageCount);

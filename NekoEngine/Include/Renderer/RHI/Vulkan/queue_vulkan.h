@@ -12,7 +12,7 @@ namespace RHI
         public:
 
             QueueVulkan() = default;
-            ~QueueVulkan() override;
+            ~QueueVulkan() = default;
 
             std::optional<uint32_t> GetQueue() const
             {

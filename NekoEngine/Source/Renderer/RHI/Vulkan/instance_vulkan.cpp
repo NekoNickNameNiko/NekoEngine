@@ -65,7 +65,7 @@ RHI::InstanceVulkan::InstanceVulkan(void* _window)
 
     if (vkCreateInstance(&createInfo, nullptr, &instance) != VK_SUCCESS)
     {
-        throw std::runtime_error("failed to create instance!");
+        LOG(logFatal, LogRHIInstanceVulkan,"failed to create instance!");
     }
     volkLoadInstance(instance); // Load instance function from volk to destroy later
 
@@ -91,7 +91,7 @@ void InstanceVulkan::SetupDebugMessenger(VkInstance_T* instance)
 
     if (CreateDebugUtilsMessengerEXT(instance, &createInfo, nullptr, &debugMessenger) != VK_SUCCESS)
     {
-        throw std::runtime_error("failed to set up debug messenger!");
+        LOG(logFatal, LogRHIInstanceVulkan, "failed to set up debug messenger!");
     }
 }
 
@@ -151,7 +151,7 @@ void InstanceVulkan::PopulateDebugMessengerCreateInfo(VkDebugUtilsMessengerCreat
 
 bool InstanceVulkan::CheckValidationLayerSupport()
 {
-    uint32_t layerCount;
+    uint32_t layerCount = 0;
     vkEnumerateInstanceLayerProperties(&layerCount, nullptr);
 
     std::vector<VkLayerProperties> availableLayers(layerCount);
