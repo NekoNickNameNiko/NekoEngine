@@ -16,9 +16,9 @@ void Application::Run()
 // TODO : Update to Render API version
 void Application::InitWindow()
 {
-    Logger::EnableImmediateFlush(true);
-    Logger::EnableFileWriting(true);
-    Logger::EnableFileNameAndLine(true);
+    Logger::EnableImmediateFlush(false);
+    Logger::EnableFileWriting(false);
+    Logger::EnableFileNameAndLine(false);
 
     Window::WindowDesc windowDesc{};
     windowDesc.title           = "SDL2_Window";
@@ -106,16 +106,14 @@ void Application::MainLoop()
             counter  = 0;
         }
 
+        int width  = 0;
+        int height = 0;
+        window->GetSize(&width, &height);
         UniformBufferObject uboCamera{};
 
         uboCamera.model = Matrix4::CreateZRotationMatrix(time * (90.0f * PI / 180.0f));
-
-        uboCamera.view = Matrix4::LookAt(Vector3(1.0f, 1.0f, 1.0f), Vector3(0.0f, 0.0f, 0.0f), Vector3(0.0f, 0.0f, -1.0f));
-
-        int width = 0, height = 0;
-        window->GetSize(&width, &height);
-        uboCamera.proj = Matrix4::GetPerspectiveMatrix(width, height, 0.1f, 10.0f, 90.f);
-
+        uboCamera.view  = Matrix4::LookAt(Vector3(1.0f, 1.0f, 1.0f), Vector3(0.0f, 0.0f, 0.0f), Vector3(0.0f, 0.0f, 1.0f));
+        uboCamera.proj  = Matrix4::GetPerspectiveMatrix(width, height, 0.1f, 10.0f, 90.f);
         uboCamera.proj(1, 1) *= -1;
 
         renderer.UpdateUniformBuffers(&uboCamera, sizeof(uboCamera));
