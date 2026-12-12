@@ -16,7 +16,7 @@ namespace RHI
     {
             VkPipeline_T*       graphicsPipeline = nullptr;
             VkPipelineLayout_T* pipelineLayout   = nullptr;
-
+            ShaderStage         shaderStages     = ShaderStage::None;
             class DeviceVulkan& device;
 
         public:
@@ -24,15 +24,9 @@ namespace RHI
             explicit PipelineVulkan(class DeviceVulkan& _device, const GraphicsPipelineDesc& _graphicsPipelineDesc);
             ~PipelineVulkan() override;
 
-            VkPipeline_T* GetGraphics() const
-            {
-                return graphicsPipeline;
-            }
-
-            VkPipelineLayout_T* GetLayout() const
-            {
-                return pipelineLayout;
-            }
+            ShaderStage GetShaderStages() const;
+            VkPipeline_T*       GetGraphics() const;
+            VkPipelineLayout_T* GetLayout() const;
 
         private:
 

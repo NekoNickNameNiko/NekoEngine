@@ -260,12 +260,7 @@ bool RHI::DeviceVulkan::CheckDeviceExtensionSupport() const
     vkEnumerateDeviceExtensionProperties(m_physicalDevice, nullptr, &extensionCount, availableExtensions.data());
 
     std::set<std::string> requiredExtensions(kDeviceExtensions.begin(), kDeviceExtensions.end());
-    LOG(logTemp, LogRHIDeviceVulkan, extensionCount, " extensions supported");
-    for (const auto& extension : availableExtensions)
-    {
-        LOG(logTemp, LogRHIDeviceVulkan, extension.extensionName);
-        requiredExtensions.erase(extension.extensionName);
-    }
+    LOG(logInfo, LogRHIDeviceVulkan, extensionCount, " extensions supported");
 
     return requiredExtensions.empty();
 }

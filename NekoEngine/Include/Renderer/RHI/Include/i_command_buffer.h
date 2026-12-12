@@ -10,10 +10,10 @@ namespace RHI
 
     struct RenderingAttachment
     {
-             class ITexture* target;
-             //LoadOp     loadOp;
-             //StoreOp    storeOp;
-             Math::Vector4 clear{ 0,0,0,0 };
+            class ITexture* target;
+            // LoadOp     loadOp;
+            // StoreOp    storeOp;
+            Math::Vector4 clear{ 0, 0, 0, 0 };
     };
 
     struct RenderingDesc
@@ -42,10 +42,13 @@ namespace RHI
             virtual void BindPipeline(class IPipeline* _pipeline)                                                       = 0;
             virtual void BindVertexBuffer(class IBuffer* _buffer, uint32_t _slot = 0, uint64_t _offset = 0)             = 0;
             virtual void BindIndexBuffer(class IBuffer* _buffer, IndexType _type, uint64_t _offset = 0)                 = 0;
-            virtual void SetViewport(const RHI::Viewport& _viewport)                                                    = 0;
-            virtual void SetScissor(const RHI::Rect& _rect)                                                             = 0;
             virtual void BindDescriptorSet(class IDescriptorSet* set, class IPipeline* pipeline, uint32_t setIndex = 0) = 0;
-            virtual void Draw(uint32_t _vertexCount, uint32_t _instanceCount = 1)                                       = 0;
-            virtual void DrawIndexed(uint32_t _indexCount, uint32_t _instanceCount = 1)                                 = 0;
+
+            virtual void SetViewport(const RHI::Viewport& _viewport) = 0;
+            virtual void SetScissor(const RHI::Rect& _rect)          = 0;
+            virtual void SetPushConstants(const void* _data, uint32_t _size) = 0;
+
+            virtual void Draw(uint32_t _vertexCount, uint32_t _instanceCount = 1)       = 0;
+            virtual void DrawIndexed(uint32_t _indexCount, uint32_t _instanceCount = 1) = 0;
     };
 } // namespace RHI

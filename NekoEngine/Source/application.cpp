@@ -16,7 +16,7 @@ void Application::Run()
 // TODO : Update to Render API version
 void Application::InitWindow()
 {
-    Logger::EnableImmediateFlush(false);
+    Logger::EnableImmediateFlush(true);
     Logger::EnableFileWriting(false);
     Logger::EnableFileNameAndLine(false);
 
@@ -56,7 +56,7 @@ void Application::MainLoop()
     meshRenderer.SetMesh(mesh);
     meshRenderer.SetMaterialInstance(MI_default);
 
-    renderer.CreateContext({ .materialInstance = MI_default, .mesh = &meshRenderer });
+    RHI::Objet* obj = renderer.CreateContext({ .materialInstance = MI_default, .mesh = &meshRenderer });
 
     renderer.Finalize();
 
@@ -111,7 +111,8 @@ void Application::MainLoop()
         window->GetSize(&width, &height);
         UniformBufferObject uboCamera{};
 
-        uboCamera.model = Matrix4::CreateZRotationMatrix(time * (90.0f * PI / 180.0f));
+        //uboCamera.model = Matrix4::CreateZRotationMatrix(time * (90.0f * PI / 180.0f));
+        obj->transform = Matrix4::CreateZRotationMatrix(time * (90.0f * PI / 180.0f));
         uboCamera.view  = Matrix4::LookAt(Vector3(1.0f, 1.0f, 1.0f), Vector3(0.0f, 0.0f, 0.0f), Vector3(0.0f, 0.0f, 1.0f));
         uboCamera.proj  = Matrix4::GetPerspectiveMatrix(width, height, 0.1f, 10.0f, 90.f);
         uboCamera.proj(1, 1) *= -1;

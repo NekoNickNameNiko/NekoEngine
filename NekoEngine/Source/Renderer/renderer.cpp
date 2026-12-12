@@ -104,7 +104,7 @@ void Renderer::RecordCommandBuffer(RHI::ICommandBuffer* commandBuffer)
 
     for (const auto& obj : renderedInstances)
     {
-        obj->Record(commandBuffer, swapchain->GetImageIndex());
+        obj->Record(commandBuffer, currentFrame);
     }
 
     commandBuffer->EndRendering();
@@ -181,7 +181,7 @@ MaterialInstance* Renderer::CreateMaterialInstance(Material& mat)
 {
     LOG(logTemp, LogRenderer, "Create Material Instance...");
     std::vector<std::unique_ptr<RHI::IUniformBuffer>> ubos;
-    for (uint32_t i = 0; i < swapchain->GetFrameCount(); i++)
+    for (uint32_t i = 0; i < FRAMES_IN_FLIGHT; i++)
     {
         std::unique_ptr<RHI::IUniformBuffer> ubo = device->CreateUniformBuffer(nullptr, (uint32_t)mat.GetUniformBufferSize());
 
@@ -269,11 +269,11 @@ RHI::Objet* Renderer::CreateContext(const RHI::ContextCreateInfo& info)
 void Renderer::Finalize()
 {
     LOG(logInfo, LogRenderer, "Finalize all Context DescriptorSet...");
-    descriptorPool = device->CreateDescriptorPool(swapchain->GetFrameCount() * renderedInstances.size());
+    descriptorPool = device->CreateDescriptorPool(FRAMES_IN_FLIGHT * renderedInstances.size());
 
     for (auto& context : renderedInstances)
     {
-        for (uint32_t i = 0; i < swapchain->GetFrameCount(); i++)
+        for (uint32_t i = 0; i < FRAMES_IN_FLIGHT; i++)
         {
 
             context->descriptorSets.push_back(std::move(
@@ -297,7 +297,8 @@ void Renderer::DrawFrame()
     }
     else if (result != RHI::Result::Success)
     {
-        LOG(logFatal, LogRenderer, "failed to acquire swap chain image!");
+        LOG(logError, LogRenderer, "failed to acquire swap chain image!");
+        return;
     }
 
     frameContext[currentFrame].inFlightFences->ResetFence();
@@ -314,7 +315,7 @@ void Renderer::DrawFrame()
     }
     else if (result != RHI::Result::Success)
     {
-        LOG(logFatal, LogRenderer, "failed to present swap chain image!");
+        LOG(logError, LogRenderer, "failed to present swap chain image!");
     }
 
     currentFrame = (currentFrame + 1) % FRAMES_IN_FLIGHT;
@@ -324,10 +325,16 @@ void RHI::Objet::Record(RHI::ICommandBuffer* cmd, uint32_t frameIndex) const
 {
     IPipeline* pipeline = materialInstance->GetParentMaterial().GetPipeline();
     Mesh*      mesh     = meshRenderer->GetMesh();
+
+    // TODO : use game object transform
+    PushConstant pc{};
+    pc.model = transform;
+
     cmd->BindPipeline(pipeline);
     cmd->BindVertexBuffer(mesh->GetVertexBuffer());
     cmd->BindIndexBuffer(mesh->GetIndexBuffer(), mesh->GetIndexType());
     cmd->BindDescriptorSet(descriptorSets[frameIndex].get(), pipeline);
+    cmd->SetPushConstants(&pc, sizeof(pc));
     cmd->DrawIndexed(mesh->GetIndexCount());
 }
 

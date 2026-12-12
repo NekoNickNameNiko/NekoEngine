@@ -24,8 +24,10 @@ namespace RHI
 
     struct Objet
     {
-            MaterialInstance*                 materialInstance;
-            MeshRenderer*                     meshRenderer;
+            Math::Matrix4     transform;
+            MaterialInstance* materialInstance;
+            MeshRenderer*     meshRenderer;
+
             std::vector<std::unique_ptr<RHI::IDescriptorSet>> descriptorSets;
 
             void Record(RHI::ICommandBuffer* cmd, uint32_t frameIndex) const;
@@ -51,7 +53,7 @@ namespace RHI
         public:
 
             class IDescriptorSetLayout* GetOrCreate(IDevice&, const DescriptorSetLayoutDesc&);
-            void Clear();
+            void                        Clear();
     };
 } // namespace RHI
 
@@ -75,7 +77,7 @@ class Renderer
         bool     framebufferResized = false;
 
         Window::IWindow* window;
-        bool minimized = false;
+        bool             minimized = false;
 
     public:
 
