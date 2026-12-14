@@ -18,6 +18,7 @@ namespace RHI
             void*             mapped;
 
             class DeviceVulkan& device;
+            size_t              dataSize;
 
         public:
 
@@ -28,9 +29,14 @@ namespace RHI
 
             VkBuffer_T* GetHandle();
 
+            size_t GetSize()
+            {
+                return dataSize;
+            }
+
         private:
 
-            void CreateBuffer(uint64_t _size, uint32_t _usage, uint32_t _properties, VkBuffer_T*& _buffer, VkDeviceMemory_T*& _bufferMemory);
+            void     CreateBuffer(uint64_t _size, uint32_t _usage, uint32_t _properties, VkBuffer_T*& _buffer, VkDeviceMemory_T*& _bufferMemory);
             uint32_t FindMemoryType(uint32_t typeFilter, uint32_t properties);
     };
 } // namespace RHI

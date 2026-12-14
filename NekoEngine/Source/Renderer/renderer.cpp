@@ -20,7 +20,7 @@ void Renderer::Init(Window::IWindow* _window, RHI::RHI_API api)
     {
         case RHI::RHI_API::Vulkan:
             {
-            LOG(logInfo, LogRenderer, "Initializing Vulkan Renderer...");
+                LOG(logInfo, LogRenderer, "Initializing Vulkan Renderer...");
                 device = RHI::CreateDevice(RHI::RHI_API::Vulkan, window);
             }
             break;
@@ -202,12 +202,12 @@ Mesh* Renderer::CreateMesh(const std::vector<Vertex>& vertex, const std::vector<
     RHI::BufferDesc bvBuffer{};
     bvBuffer.data = vertex.data();
     bvBuffer.size = vertex.size() * sizeof(Vertex);
-    bvBuffer.type = RHI::BufferType::VertexBuffer;
+    bvBuffer.type = RHI::BufferUsage::Vertex;
 
     RHI::BufferDesc biBuffer{};
     biBuffer.data = index.data();
     biBuffer.size = index.size() * sizeof(uint16_t);
-    biBuffer.type = RHI::BufferType::IndexBuffer;
+    biBuffer.type = RHI::BufferUsage::Index;
 
     std::unique_ptr<RHI::IBuffer> vertexBuffer = device->CreateBuffer(globalCommandpool.get(), bvBuffer);
     std::unique_ptr<RHI::IBuffer> indexBuffer  = device->CreateBuffer(globalCommandpool.get(), biBuffer);
@@ -344,8 +344,8 @@ RHI::IDescriptorSetLayout* RHI::DescriptorLayoutCache::GetOrCreate(IDevice& _dev
     if (it != layouts.end())
         return it->second.get();
 
-    auto  layout = _device.CreateDescriptorSetLayout(_descLayout);
-    auto* raw    = layout.get();
+    std::unique_ptr<IDescriptorSetLayout> layout = _device.CreateDescriptorSetLayout(_descLayout);
+    IDescriptorSetLayout* raw = layout.get();
     layouts.emplace(_descLayout, std::move(layout));
     return raw;
 }

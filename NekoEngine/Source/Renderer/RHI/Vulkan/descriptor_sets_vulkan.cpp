@@ -30,7 +30,7 @@ RHI::DescriptorSetVulkan::DescriptorSetVulkan(DeviceVulkan& _device, IDescriptor
     VkDescriptorBufferInfo bufferInfo{};
     bufferInfo.buffer = Helper::As<UniformBufferVulkan>(_uniformBuffer)->GetHandle();
     bufferInfo.offset = 0;
-    bufferInfo.range  = sizeof(UniformBufferObject);
+    bufferInfo.range  = Helper::As<UniformBufferVulkan>(_uniformBuffer)->GetSize();
 
     VkWriteDescriptorSet descriptorWrite{};
     descriptorWrite.sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;

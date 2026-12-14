@@ -103,14 +103,17 @@ namespace RHI
     {
         return static_cast<ShaderStage>(static_cast<uintptr_t>(_l) | static_cast<uintptr_t>(_r));
     }
+
     inline constexpr ShaderStage operator^(ShaderStage _l, ShaderStage _r)
     {
         return static_cast<ShaderStage>(static_cast<uintptr_t>(_l) ^ static_cast<uintptr_t>(_r));
     }
+
     inline constexpr ShaderStage operator&(ShaderStage _l, ShaderStage _r)
     {
         return static_cast<ShaderStage>(static_cast<uintptr_t>(_l) & static_cast<uintptr_t>(_r));
     }
+
     inline constexpr ShaderStage operator~(ShaderStage _shader)
     {
         return static_cast<ShaderStage>(~static_cast<uintptr_t>(_shader));
@@ -121,32 +124,41 @@ namespace RHI
         _l = _l | _r;
         return _l;
     }
+
     inline ShaderStage& operator&=(ShaderStage& _l, ShaderStage _r)
     {
         _l = _l & _r;
         return _l;
     }
+
     inline ShaderStage& operator^=(ShaderStage& _l, ShaderStage _r)
     {
         _l = _l ^ _r;
         return _l;
     }
 
-    constexpr bool HasFlag(ShaderStage _v, ShaderStage _f) {
+    constexpr bool HasFlag(ShaderStage _v, ShaderStage _f)
+    {
         return (uintptr_t(_v) & uintptr_t(_f)) != 0;
     }
 
-    enum class BufferType
+    enum class BufferUsage : uintptr_t
     {
-        Undefined,
-        VertexBuffer,
-        IndexBuffer,
-        UniformBuffer
+        Undefined = 0,
+        Vertex    = 1 << 0,
+        Index     = 1 << 1,
+        Uniform   = 1 << 2,
+        Storage   = 1 << 3
     };
+
+    constexpr bool HasFlag(BufferUsage _v, BufferUsage _f)
+    {
+        return (uintptr_t(_v) & uintptr_t(_f)) != 0;
+    }
 
     struct BufferDesc
     {
-            BufferType  type = BufferType::Undefined;
+            BufferUsage  type = BufferUsage::Undefined;
             const void* data = nullptr;
             uint32_t    size = 0;
     };

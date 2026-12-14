@@ -11,11 +11,11 @@ DEFINE_LOG_CATEGORY(LogRHIBufferVulkan)
 
 RHI::BufferVulkan::BufferVulkan(DeviceVulkan& _device, ICommandPool* _commandPool, BufferDesc& _bufferDesc) : device(_device), bufferDesc(_bufferDesc)
 {
-    if (bufferDesc.type == BufferType::VertexBuffer)
+    if (bufferDesc.type == BufferUsage::Vertex)
     {
         CreateVertexBuffer(_commandPool);
     }
-    else if (bufferDesc.type == BufferType::IndexBuffer)
+    else if (bufferDesc.type == BufferUsage::Index)
     {
         CreateIndexBuffer(_commandPool);
     }
@@ -27,7 +27,7 @@ RHI::BufferVulkan::BufferVulkan(DeviceVulkan& _device, ICommandPool* _commandPoo
 
 RHI::BufferVulkan::~BufferVulkan()
 {
-    LOG(logInfo, LogRHIBufferVulkan, (bufferDesc.type == BufferType::VertexBuffer ? "Vertex" : "Index"), " buffer destroy");
+    LOG(logInfo, LogRHIBufferVulkan, (bufferDesc.type == BufferUsage::Vertex ? "Vertex" : "Index"), " buffer destroy");
     vkDestroyBuffer(device.GetHandle(), handle, nullptr);
     vkFreeMemory(device.GetHandle(), memory, nullptr);
 }

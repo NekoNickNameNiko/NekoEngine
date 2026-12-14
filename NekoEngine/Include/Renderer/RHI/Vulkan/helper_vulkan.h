@@ -108,9 +108,12 @@ namespace RHI
                 return VK_SHADER_STAGE_ALL;
 
             VkShaderStageFlags out = 0;
-            if (HasFlag(s, RHI::ShaderStage::Vertex))   out |= VK_SHADER_STAGE_VERTEX_BIT;
-            if (HasFlag(s, RHI::ShaderStage::Fragment)) out |= VK_SHADER_STAGE_FRAGMENT_BIT;
-            if (HasFlag(s, RHI::ShaderStage::Compute))  out |= VK_SHADER_STAGE_COMPUTE_BIT;
+            if (HasFlag(s, RHI::ShaderStage::Vertex))
+                out |= VK_SHADER_STAGE_VERTEX_BIT;
+            if (HasFlag(s, RHI::ShaderStage::Fragment))
+                out |= VK_SHADER_STAGE_FRAGMENT_BIT;
+            if (HasFlag(s, RHI::ShaderStage::Compute))
+                out |= VK_SHADER_STAGE_COMPUTE_BIT;
             return out;
         }
 
@@ -118,13 +121,34 @@ namespace RHI
         {
             switch (s)
             {
-            case ShaderStage::Vertex:   return VK_SHADER_STAGE_VERTEX_BIT;
-            case ShaderStage::Fragment: return VK_SHADER_STAGE_FRAGMENT_BIT;
-            case ShaderStage::Compute:  return VK_SHADER_STAGE_COMPUTE_BIT;
-            default: break;
+                case ShaderStage::Vertex:
+                    return VK_SHADER_STAGE_VERTEX_BIT;
+                case ShaderStage::Fragment:
+                    return VK_SHADER_STAGE_FRAGMENT_BIT;
+                case ShaderStage::Compute:
+                    return VK_SHADER_STAGE_COMPUTE_BIT;
+                default:
+                    break;
             }
             assert(false && "ShaderStage must be a single valid stage");
             return VK_SHADER_STAGE_VERTEX_BIT;
+        }
+
+        inline VkBufferUsageFlags ToVK(BufferUsage b)
+        {
+            VkBufferUsageFlags out = 0;
+            uintptr_t          u   = static_cast<uintptr_t>(b);
+
+            if (HasFlag(b, RHI::BufferUsage::Uniform))
+                out |= VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT;
+            if (HasFlag(b, RHI::BufferUsage::Storage))
+                out |= VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
+            if (HasFlag(b, RHI::BufferUsage::Index))
+                out |= VK_BUFFER_USAGE_INDEX_BUFFER_BIT;
+            if (HasFlag(b, RHI::BufferUsage::Vertex))
+                out |= VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
+
+            return out;
         }
 
         inline VkImageLayout ToVkLayout(ResourceState s)

@@ -6,7 +6,7 @@
 
 DEFINE_LOG_CATEGORY(LogRHIUniformBufferVulkan)
 
-RHI::UniformBufferVulkan::UniformBufferVulkan(DeviceVulkan& _device, const void* _data, size_t _size) : device(_device)
+RHI::UniformBufferVulkan::UniformBufferVulkan(DeviceVulkan& _device, const void* _data, size_t _size) : device(_device), dataSize(_size)
 {
     LOG(logTemp, LogRHIUniformBufferVulkan, "Create UniformBuffer Buffer!, Buffer Size : ", _size);
 
@@ -24,6 +24,7 @@ RHI::UniformBufferVulkan::~UniformBufferVulkan()
 
 void RHI::UniformBufferVulkan::Update(const void* _data, size_t _size)
 {
+    dataSize = _size;
     memcpy(mapped, _data, _size);
 }
 
@@ -35,9 +36,9 @@ VkBuffer_T* RHI::UniformBufferVulkan::GetHandle()
 void RHI::UniformBufferVulkan::CreateBuffer(uint64_t _size, uint32_t _usage, uint32_t _properties, VkBuffer_T*& _buffer, VkDeviceMemory_T*& _bufferMemory)
 {
     VkBufferCreateInfo bufferInfo{};
-    bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-    bufferInfo.size = _size;
-    bufferInfo.usage = _usage;
+    bufferInfo.sType       = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+    bufferInfo.size        = _size;
+    bufferInfo.usage       = _usage;
     bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
 
     if (vkCreateBuffer(device.GetHandle(), &bufferInfo, nullptr, &_buffer) != VK_SUCCESS)
@@ -49,8 +50,8 @@ void RHI::UniformBufferVulkan::CreateBuffer(uint64_t _size, uint32_t _usage, uin
     vkGetBufferMemoryRequirements(device.GetHandle(), _buffer, &memRequirements);
 
     VkMemoryAllocateInfo allocInfo{};
-    allocInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
-    allocInfo.allocationSize = memRequirements.size;
+    allocInfo.sType           = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+    allocInfo.allocationSize  = memRequirements.size;
     allocInfo.memoryTypeIndex = FindMemoryType(memRequirements.memoryTypeBits, _properties);
 
     if (vkAllocateMemory(device.GetHandle(), &allocInfo, nullptr, &_bufferMemory) != VK_SUCCESS)
