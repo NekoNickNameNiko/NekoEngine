@@ -19,13 +19,12 @@ void Renderer::Init(Window::IWindow* _window, RHI::RHI_API api)
     switch (api)
     {
         case RHI::RHI_API::Vulkan:
-            {
             LOG(logInfo, LogRenderer, "Initializing Vulkan Renderer...");
-                device = RHI::CreateDevice(RHI::RHI_API::Vulkan, window);
-            }
+            device = RHI::CreateDevice(RHI::RHI_API::Vulkan, window);
             break;
         case RHI::RHI_API::OpenGL:
-            LOG(logInfo, LogRenderer, "Initializing OpenGL Renderer...")
+            LOG(logInfo, LogRenderer, "Initializing OpenGL Renderer...");
+            device = RHI::CreateDevice(RHI::RHI_API::OpenGL, window);
             break;
         case RHI::RHI_API::None:
             LOG(logFatal, LogRenderer, "No RHI API selected!");
