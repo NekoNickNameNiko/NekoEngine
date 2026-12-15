@@ -103,18 +103,28 @@ namespace RHI
 
         inline VkShaderStageFlags ToVK(ShaderStage s)
         {
-            uint32_t v = static_cast<uint32_t>(s);
-            if (v == static_cast<uint32_t>(ShaderStage::All))
+            uintptr_t v = static_cast<uintptr_t>(s);
+            if (v == static_cast<uintptr_t>(ShaderStage::All))
                 return VK_SHADER_STAGE_ALL;
 
-            VkShaderStageFlags flags = 0;
-            if (v & static_cast<uint32_t>(ShaderStage::Vertex))
-                flags |= VK_SHADER_STAGE_VERTEX_BIT;
-            if (v & static_cast<uint32_t>(ShaderStage::Fragment))
-                flags |= VK_SHADER_STAGE_FRAGMENT_BIT;
-            if (v & static_cast<uint32_t>(ShaderStage::Compute))
-                flags |= VK_SHADER_STAGE_COMPUTE_BIT;
-            return flags;
+            VkShaderStageFlags out = 0;
+            if (HasFlag(s, RHI::ShaderStage::Vertex))   out |= VK_SHADER_STAGE_VERTEX_BIT;
+            if (HasFlag(s, RHI::ShaderStage::Fragment)) out |= VK_SHADER_STAGE_FRAGMENT_BIT;
+            if (HasFlag(s, RHI::ShaderStage::Compute))  out |= VK_SHADER_STAGE_COMPUTE_BIT;
+            return out;
+        }
+
+        inline VkShaderStageFlagBits ToVKStageBit(ShaderStage s)
+        {
+            switch (s)
+            {
+            case ShaderStage::Vertex:   return VK_SHADER_STAGE_VERTEX_BIT;
+            case ShaderStage::Fragment: return VK_SHADER_STAGE_FRAGMENT_BIT;
+            case ShaderStage::Compute:  return VK_SHADER_STAGE_COMPUTE_BIT;
+            default: break;
+            }
+            assert(false && "ShaderStage must be a single valid stage");
+            return VK_SHADER_STAGE_VERTEX_BIT;
         }
 
         inline VkImageLayout ToVkLayout(ResourceState s)

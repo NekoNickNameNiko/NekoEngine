@@ -12,11 +12,10 @@ namespace Logger
     template <typename... Args> void Log(const char*, int, LogLevel, const LogCategory&, Args&&...);
 }
 
-#define LOG(Level, Category, ...)                                       \
-    do                                                                  \
-    {                                                                   \
-        Logger::Log(__FILENAME__, __LINE__, Level, Category, ##__VA_ARGS__); \
-    } while (0);
+#define LOG(Level, Category, ...)                                               \
+    ([&]() {                                                                    \
+        Logger::Log(__FILENAME__, __LINE__, Level, Category, ##__VA_ARGS__);    \
+    }())
 
 #define DECLARE_LOG_CATEGORY_EXTERN(Name) extern const Logger::LogCategory Name;
 

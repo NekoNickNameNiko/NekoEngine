@@ -1,5 +1,6 @@
 #include <RHI/Vulkan/semaphore_vulkan.h>
 #include <RHI/Vulkan/device_vulkan.h>
+#include <RHI/Vulkan/vulkan_pch.h>
 #include <Logs/log.h>
 
 DEFINE_LOG_CATEGORY(LogRHISemaphoreVulkan)
@@ -19,6 +20,6 @@ RHI::SemaphoreVulkan::SemaphoreVulkan(DeviceVulkan& _device)
 
 RHI::SemaphoreVulkan::~SemaphoreVulkan()
 {
+    LOG(logInfo, LogRHISemaphoreVulkan, "Semaphore destroy");
     vkDestroySemaphore(device.GetHandle(), semaphore, nullptr);
-    LOG(logInfo, LogRHISemaphoreVulkan, "Destroy semaphore");
 }

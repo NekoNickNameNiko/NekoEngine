@@ -1,23 +1,26 @@
 #pragma once
 
-#include <RHI/Vulkan/vulkan_pch.h>
+#include <RHI/Include/rhi_pch.h>
 #include <RHI/Include/i_semaphore.h>
 
 DECLARE_LOG_CATEGORY_EXTERN(LogRHISemaphoreVulkan)
+
+struct VkSemaphore_T;
 
 namespace RHI
 {
     class SemaphoreVulkan : public ISemaphore
     {
-            VkSemaphore semaphore = VK_NULL_HANDLE;
+            VkSemaphore_T* semaphore = nullptr;
 
             class DeviceVulkan& device;
+
         public:
 
             explicit SemaphoreVulkan(DeviceVulkan& _device);
             ~SemaphoreVulkan() override;
 
-            VkSemaphore GetHandle()
+            VkSemaphore_T* GetHandle()
             {
                 return semaphore;
             }

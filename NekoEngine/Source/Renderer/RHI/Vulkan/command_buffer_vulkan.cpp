@@ -6,6 +6,7 @@
 #include <RHI/Vulkan/device_vulkan.h>
 #include <RHI/Vulkan/helper_vulkan.h>
 #include <RHI/Vulkan/texture_vulkan.h>
+#include <RHI/Vulkan/vulkan_pch.h>
 #include <Logs/log.h>
 
 DEFINE_LOG_CATEGORY(LogRHICommandBufferVulkan)
@@ -25,14 +26,32 @@ RHI::CommandBufferVulkan::CommandBufferVulkan(DeviceVulkan& _device, class Comma
     }
 }
 
-void RHI::CommandBufferVulkan::SetScissor(const RHI::Rect& _rect)
+void RHI::CommandBufferVulkan::Begin()
 {
-    // LOG(logTemp, LogRHICommandBufferVulkan, "Set Scissor ! x:", _rect.x, ", y:", _rect.y, ", width:", _rect.width, ", height:", _rect.height);
-    VkRect2D scissor{};
-    scissor.offset = { 0, 0 };
-    scissor.extent = { _rect.width, _rect.height };
+    pipeline          = nullptr;
+    constantPushSize  = 0;
+    constantPushDirty = false;
 
-    vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
+    VkCommandBufferBeginInfo beginInfo{};
+    beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+
+    if (vkBeginCommandBuffer(commandBuffer, &beginInfo) != VK_SUCCESS)
+    {
+        LOG(logFatal, LogRHICommandBufferVulkan, "failed to begin recording command buffer!");
+    }
+}
+
+void RHI::CommandBufferVulkan::End()
+{
+    if (vkEndCommandBuffer(commandBuffer) != VK_SUCCESS)
+    {
+        LOG(logFatal, LogRHICommandBufferVulkan, "failed to record command buffer!");
+    }
+}
+
+void RHI::CommandBufferVulkan::Reset()
+{
+    vkResetCommandBuffer(commandBuffer, 0);
 }
 
 void RHI::CommandBufferVulkan::BindVertexBuffer(IBuffer* _buffer, uint32_t _slot, uint64_t _offset)
@@ -60,7 +79,10 @@ void RHI::CommandBufferVulkan::BindDescriptorSet(IDescriptorSet* _set, IPipeline
 
 void RHI::CommandBufferVulkan::BindPipeline(IPipeline* _pipeline)
 {
-    VkPipeline graphicsPipeline = static_cast<PipelineVulkan*>(_pipeline)->GetGraphics();
+    pipeline          = Helper::As<PipelineVulkan>(_pipeline);
+    constantPushDirty = (constantPushSize > 0);
+
+    VkPipeline graphicsPipeline = pipeline->GetGraphics();
     vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, graphicsPipeline);
 }
 
@@ -77,46 +99,78 @@ void RHI::CommandBufferVulkan::SetViewport(const RHI::Viewport& _viewport)
     vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
 }
 
+void RHI::CommandBufferVulkan::SetScissor(const RHI::Rect& _rect)
+{
+    // LOG(logTemp, LogRHICommandBufferVulkan, "Set Scissor ! x:", _rect.x, ", y:", _rect.y, ", width:", _rect.width, ", height:", _rect.height);
+    VkRect2D scissor{};
+    scissor.offset = { 0, 0 };
+    scissor.extent = { _rect.width, _rect.height };
+
+    vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
+}
+
+void RHI::CommandBufferVulkan::SetPushConstants(const void* _data, uint32_t _size)
+{
+    assert(_size <= kMaxPushSize);
+    memcpy(m_pushData, _data, _size);
+    constantPushSize  = _size;
+    constantPushDirty = true;
+}
+
 void RHI::CommandBufferVulkan::Draw(uint32_t _vertexCount, uint32_t _instanceCount)
 {
+    FlushState();
     vkCmdDraw(commandBuffer, _vertexCount, _instanceCount, 0, 0);
 }
 
 void RHI::CommandBufferVulkan::DrawIndexed(uint32_t _indexCount, uint32_t _instanceCount)
 {
+    FlushState();
     vkCmdDrawIndexed(commandBuffer, _indexCount, _instanceCount, 0, 0, 0);
 }
 
-void RHI::CommandBufferVulkan::Begin()
+void RHI::CommandBufferVulkan::FlushState()
 {
-    VkCommandBufferBeginInfo beginInfo{};
-    beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-
-    if (vkBeginCommandBuffer(commandBuffer, &beginInfo) != VK_SUCCESS)
+    if (constantPushDirty)
     {
-        LOG(logFatal, LogRHICommandBufferVulkan, "failed to begin recording command buffer!");
+        vkCmdPushConstants(commandBuffer, pipeline->GetLayout(), Helper::ToVK(pipeline->GetShaderStages()), 0, constantPushSize, &m_pushData);
+        constantPushDirty = false;
     }
-}
-
-void RHI::CommandBufferVulkan::End()
-{
-    if (vkEndCommandBuffer(commandBuffer) != VK_SUCCESS)
-    {
-        LOG(logFatal, LogRHICommandBufferVulkan, "failed to record command buffer!");
-    }
-}
-
-void RHI::CommandBufferVulkan::Reset()
-{
-    vkResetCommandBuffer(commandBuffer, 0);
 }
 
 void RHI::CommandBufferVulkan::BeginRendering(const RenderingDesc& desc)
 {
+    std::vector<VkRenderingAttachmentInfo> colors;
+    for (auto& c : desc.colors)
+    {
+        VkRenderingAttachmentInfo a{};
+        a.sType            = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+        a.imageView        = Helper::As<TextureVulkan>(c.target)->GetView();
+        a.imageLayout      = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+        a.loadOp           = VK_ATTACHMENT_LOAD_OP_CLEAR; // TODO : Use personal format
+        a.storeOp          = VK_ATTACHMENT_STORE_OP_STORE;
+        a.clearValue.color = {
+            { c.clear[0], c.clear[1], c.clear[2], c.clear[3] }
+        };
+        colors.push_back(a);
+    }
+
+    VkRenderingInfo info{};
+    info.sType      = VK_STRUCTURE_TYPE_RENDERING_INFO;
+    info.renderArea = {
+        { 0,          0           },
+        { desc.width, desc.height }
+    };
+    info.layerCount           = 1;
+    info.colorAttachmentCount = static_cast<uint32_t>(colors.size());
+    info.pColorAttachments    = colors.data();
+
+    vkCmdBeginRendering(commandBuffer, &info);
 }
 
 void RHI::CommandBufferVulkan::EndRendering()
 {
+    vkCmdEndRendering(commandBuffer);
 }
 
 void RHI::CommandBufferVulkan::TransitionTexture(ITexture* tex, ResourceState from, ResourceState to)

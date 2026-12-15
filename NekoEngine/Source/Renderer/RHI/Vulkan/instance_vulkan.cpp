@@ -1,46 +1,56 @@
 #include <RHI/Vulkan/instance_vulkan.h>
-#include <RHI/Vulkan/vulkan_config.h>
+#include <RHI/Vulkan/vulkan_pch.h>
 #include <Logs/log.h>
 
-DEFINE_LOG_CATEGORY(LogInstanceVulkan)
+DEFINE_LOG_CATEGORY(LogRHIInstanceVulkan)
 
 using namespace RHI;
+
+inline constexpr bool kEnableValidationLayers =
+#ifndef NDEBUG
+true;
+#else
+false;
+#endif
+
+inline constexpr std::array<const char*, 1> kValidationLayers = { "VK_LAYER_KHRONOS_validation" };
+
 
 RHI::InstanceVulkan::InstanceVulkan(void* _window)
 {
     if (kEnableValidationLayers && !CheckValidationLayerSupport())
     {
-        LOG(logFatal, LogInstanceVulkan, "validation layers requested, but not available!");
+        LOG(logFatal, LogRHIInstanceVulkan, "validation layers requested, but not available!");
     }
-    LOG(logTemp, LogInstanceVulkan, "Creating Vulkan Instance...");
+    LOG(logTemp, LogRHIInstanceVulkan, "Creating Vulkan Instance...");
     VkApplicationInfo appInfo{};
-    appInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
-    appInfo.pApplicationName = "Neko Engine";
+    appInfo.sType              = VK_STRUCTURE_TYPE_APPLICATION_INFO;
+    appInfo.pApplicationName   = "Neko Engine";
     appInfo.applicationVersion = VK_MAKE_VERSION(1, 0, 0);
-    appInfo.pEngineName = "Neko Engine";
-    appInfo.engineVersion = VK_MAKE_VERSION(1, 0, 0);
-    appInfo.apiVersion = VK_API_VERSION_1_3;
+    appInfo.pEngineName        = "Neko Engine";
+    appInfo.engineVersion      = VK_MAKE_VERSION(1, 0, 0);
+    appInfo.apiVersion         = VK_API_VERSION_1_3;
 
     VkValidationFeatureEnableEXT enables[] = { VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT, VK_VALIDATION_FEATURE_ENABLE_GPU_ASSISTED_EXT };
 
     VkValidationFeaturesEXT features{};
-    features.sType = VK_STRUCTURE_TYPE_VALIDATION_FEATURES_EXT;
+    features.sType                         = VK_STRUCTURE_TYPE_VALIDATION_FEATURES_EXT;
     features.enabledValidationFeatureCount = 2;
-    features.pEnabledValidationFeatures = enables;
+    features.pEnabledValidationFeatures    = enables;
 
     VkInstanceCreateInfo createInfo{};
-    createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
-    createInfo.pNext = &features;
+    createInfo.sType            = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
+    createInfo.pNext            = &features;
     createInfo.pApplicationInfo = &appInfo;
 
     std::vector<const char*> extensions = GetRequiredExtensions(_window);
-    createInfo.enabledExtensionCount = static_cast<uint32_t>(extensions.size());
-    createInfo.ppEnabledExtensionNames = extensions.data();
+    createInfo.enabledExtensionCount    = static_cast<uint32_t>(extensions.size());
+    createInfo.ppEnabledExtensionNames  = extensions.data();
 
     VkDebugUtilsMessengerCreateInfoEXT debugCreateInfo{};
     if (kEnableValidationLayers)
     {
-        createInfo.enabledLayerCount = static_cast<uint32_t>(kValidationLayers.size());
+        createInfo.enabledLayerCount   = static_cast<uint32_t>(kValidationLayers.size());
         createInfo.ppEnabledLayerNames = kValidationLayers.data();
 
         PopulateDebugMessengerCreateInfo(debugCreateInfo);
@@ -55,7 +65,7 @@ RHI::InstanceVulkan::InstanceVulkan(void* _window)
 
     if (vkCreateInstance(&createInfo, nullptr, &instance) != VK_SUCCESS)
     {
-        throw std::runtime_error("failed to create instance!");
+        LOG(logFatal, LogRHIInstanceVulkan,"failed to create instance!");
     }
     volkLoadInstance(instance); // Load instance function from volk to destroy later
 
@@ -65,12 +75,13 @@ RHI::InstanceVulkan::InstanceVulkan(void* _window)
 
 RHI::InstanceVulkan::~InstanceVulkan()
 {
+    LOG(logInfo, LogRHIInstanceVulkan, "Instance destroy");
     if (kEnableValidationLayers)
         DestroyDebugUtilsMessengerEXT(instance, debugMessenger, nullptr);
     vkDestroyInstance(instance, nullptr);
 }
 
-void InstanceVulkan::SetupDebugMessenger(VkInstance instance)
+void InstanceVulkan::SetupDebugMessenger(VkInstance_T* instance)
 {
     if (!kEnableValidationLayers)
         return;
@@ -80,12 +91,37 @@ void InstanceVulkan::SetupDebugMessenger(VkInstance instance)
 
     if (CreateDebugUtilsMessengerEXT(instance, &createInfo, nullptr, &debugMessenger) != VK_SUCCESS)
     {
-        throw std::runtime_error("failed to set up debug messenger!");
+        LOG(logFatal, LogRHIInstanceVulkan, "failed to set up debug messenger!");
     }
 }
 
-VkResult InstanceVulkan::CreateDebugUtilsMessengerEXT(VkInstance instance, const VkDebugUtilsMessengerCreateInfoEXT* pCreateInfo, const VkAllocationCallbacks* pAllocator,
-                                                      VkDebugUtilsMessengerEXT* pDebugMessenger)
+static VKAPI_ATTR VkBool32 VKAPI_CALL DebugCallback(VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity, VkDebugUtilsMessageTypeFlagsEXT messageType,
+                                                    const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData, void* pUserData)
+{
+    const char* type = "Unknown";
+    if (messageType & VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT)
+        type = "General";
+    if (messageType & VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT)
+        type = "Validation";
+    if (messageType & VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT)
+        type = "Performance";
+
+    const char* msg   = pCallbackData->pMessage;
+    const char* msgId = pCallbackData->pMessageIdName ? pCallbackData->pMessageIdName : "Unknown";
+
+    // if (messageSeverity == VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT) LOG(logTemp, LogVulkanDebug, "[", type, "][", msgId, "] ", msg);
+    if (messageSeverity == VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT)
+        LOG(logInfo, LogRHIInstanceVulkan, "[", type, "][", msgId, "] ", msg);
+    if (messageSeverity == VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT)
+        LOG(logWarning, LogRHIInstanceVulkan, "[", type, "][", msgId, "] ", msg);
+    if (messageSeverity == VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT)
+        LOG(logError, LogRHIInstanceVulkan, "[", type, "][", msgId, "] ", msg);
+
+    return VK_FALSE;
+}
+
+VkResult InstanceVulkan::CreateDebugUtilsMessengerEXT(VkInstance_T* instance, const VkDebugUtilsMessengerCreateInfoEXT* pCreateInfo, const VkAllocationCallbacks* pAllocator,
+                                                      VkDebugUtilsMessengerEXT_T** pDebugMessenger)
 {
     auto func = (PFN_vkCreateDebugUtilsMessengerEXT)vkGetInstanceProcAddr(instance, "vkCreateDebugUtilsMessengerEXT");
     if (func != nullptr)
@@ -95,7 +131,7 @@ VkResult InstanceVulkan::CreateDebugUtilsMessengerEXT(VkInstance instance, const
     return VK_ERROR_EXTENSION_NOT_PRESENT;
 }
 
-void InstanceVulkan::DestroyDebugUtilsMessengerEXT(VkInstance instance, VkDebugUtilsMessengerEXT debugMessenger, const VkAllocationCallbacks* pAllocator)
+void InstanceVulkan::DestroyDebugUtilsMessengerEXT(VkInstance_T* instance, VkDebugUtilsMessengerEXT_T* debugMessenger, const VkAllocationCallbacks* pAllocator)
 {
     auto func = (PFN_vkDestroyDebugUtilsMessengerEXT)vkGetInstanceProcAddr(instance, "vkDestroyDebugUtilsMessengerEXT");
     if (func != nullptr)
@@ -106,16 +142,16 @@ void InstanceVulkan::DestroyDebugUtilsMessengerEXT(VkInstance instance, VkDebugU
 
 void InstanceVulkan::PopulateDebugMessengerCreateInfo(VkDebugUtilsMessengerCreateInfoEXT& createInfo)
 {
-    createInfo = {};
-    createInfo.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
+    createInfo                 = {};
+    createInfo.sType           = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
     createInfo.messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
-    createInfo.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
+    createInfo.messageType     = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
     createInfo.pfnUserCallback = DebugCallback;
 }
 
 bool InstanceVulkan::CheckValidationLayerSupport()
 {
-    uint32_t layerCount;
+    uint32_t layerCount = 0;
     vkEnumerateInstanceLayerProperties(&layerCount, nullptr);
 
     std::vector<VkLayerProperties> availableLayers(layerCount);
@@ -143,38 +179,13 @@ bool InstanceVulkan::CheckValidationLayerSupport()
     return true;
 }
 
-VKAPI_ATTR VkBool32 VKAPI_CALL InstanceVulkan::DebugCallback(VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity, VkDebugUtilsMessageTypeFlagsEXT messageType,
-                                                             const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData, void* pUserData)
-{
-    const char* type = "Unknown";
-    if (messageType & VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT)
-        type = "General";
-    if (messageType & VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT)
-        type = "Validation";
-    if (messageType & VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT)
-        type = "Performance";
-
-    const char* msg = pCallbackData->pMessage;
-    const char* msgId = pCallbackData->pMessageIdName ? pCallbackData->pMessageIdName : "Unknown";
-
-    // if (messageSeverity == VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT) LOG(logTemp, LogVulkanDebug, "[", type, "][", msgId, "] ", msg);
-    if (messageSeverity == VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT)
-        LOG(logInfo, LogInstanceVulkan, "[", type, "][", msgId, "] ", msg);
-    if (messageSeverity == VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT)
-        LOG(logWarning, LogInstanceVulkan, "[", type, "][", msgId, "] ", msg);
-    if (messageSeverity == VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT)
-        LOG(logError, LogInstanceVulkan, "[", type, "][", msgId, "] ", msg);
-
-    return VK_FALSE;
-}
-
 std::vector<const char*> InstanceVulkan::GetRequiredExtensions(void* _window)
 {
     SDL_Window* window = static_cast<SDL_Window*>(_window);
 
     if (!window)
     {
-        LOG(logError, LogInstanceVulkan, "Invalid SDL Window provided for Vulkan instance creation.");
+        LOG(logError, LogRHIInstanceVulkan, "Invalid SDL Window provided for Vulkan instance creation.");
         return {};
     }
 
@@ -182,7 +193,7 @@ std::vector<const char*> InstanceVulkan::GetRequiredExtensions(void* _window)
 
     if (!SDL_Vulkan_GetInstanceExtensions(window, &extensionCount, nullptr))
     {
-        LOG(logError, LogInstanceVulkan, "SDL_Vulkan_GetInstanceExtensions failed.");
+        LOG(logError, LogRHIInstanceVulkan, "SDL_Vulkan_GetInstanceExtensions failed.");
         return {};
     }
 
@@ -190,7 +201,7 @@ std::vector<const char*> InstanceVulkan::GetRequiredExtensions(void* _window)
 
     if (!SDL_Vulkan_GetInstanceExtensions(window, &extensionCount, extensions.data()))
     {
-        LOG(logError, LogInstanceVulkan, "SDL_Vulkan_GetInstanceExtensions failed.");
+        LOG(logError, LogRHIInstanceVulkan, "SDL_Vulkan_GetInstanceExtensions failed.");
         return {};
     }
 

@@ -1,6 +1,7 @@
 #include <RHI/Vulkan/descriptor_set_layout_vulkan.h>
 #include <RHI/Vulkan/device_vulkan.h>
 #include <RHI/Vulkan/helper_vulkan.h>
+#include <RHI/Vulkan/vulkan_pch.h>
 #include <Logs/log.h>
 
 DEFINE_LOG_CATEGORY(LogRHIDescriptorSetLayoutVulkan)
@@ -37,5 +38,6 @@ RHI::DescriptorSetLayoutVulkan::DescriptorSetLayoutVulkan(DeviceVulkan& _device,
 
 RHI::DescriptorSetLayoutVulkan::~DescriptorSetLayoutVulkan()
 {
+    LOG(logInfo, LogRHIDescriptorSetLayoutVulkan, "Descriptor Set Layout destroy");
     vkDestroyDescriptorSetLayout(device.GetHandle(), descriptorSetLayout, nullptr);
 }

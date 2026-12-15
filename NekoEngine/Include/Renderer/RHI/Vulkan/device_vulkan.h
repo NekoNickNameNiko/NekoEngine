@@ -2,37 +2,36 @@
 
 #include <vector>
 
-#include "RHI/Include/i_device.h"
-#include "RHI/Vulkan/vulkan_pch.h"
-#include "RHI/Vulkan/queue_vulkan.h"
+#include <RHI/Include/rhi_pch.h>
+#include <RHI/Include/i_device.h>
+#include <RHI/Vulkan/queue_vulkan.h>
 
 DECLARE_LOG_CATEGORY_EXTERN(LogRHIDeviceVulkan)
 
+struct VkDevice_T;
+struct VkPhysicalDevice_T;
+struct VkQueue_T;
+struct VkSurfaceKHR_T;
+struct VkInstance_T;
+
 namespace RHI
 {
-    struct SwapChainSupportDetails
-    {
-            VkSurfaceCapabilitiesKHR        capabilities;
-            std::vector<VkSurfaceFormatKHR> formats;
-            std::vector<VkPresentModeKHR>   presentModes;
-    };
-
     class DeviceVulkan : public IDevice
     {
 
-            VkDevice                device           = VK_NULL_HANDLE;
-            VkPhysicalDevice        m_physicalDevice = VK_NULL_HANDLE;
-            VkQueue                 graphicsQueueHandle;
-            VkQueue                 presentQueueHandle;
-            QueueVulkan             graphicsQueue;
-            QueueVulkan             presentQueue;
+            VkDevice_T*         device           = nullptr;
+            VkPhysicalDevice_T* m_physicalDevice = nullptr;
+            VkQueue_T*          graphicsQueueHandle;
+            VkQueue_T*          presentQueueHandle;
+            QueueVulkan         graphicsQueue;
+            QueueVulkan         presentQueue;
 
             std::unique_ptr<class InstanceVulkan> instance;
-            void*                                 window;
+            Window::IWindow*                      window;
 
         public:
 
-            explicit DeviceVulkan(void* _window);
+            explicit DeviceVulkan(Window::IWindow* _window);
             ~DeviceVulkan() override;
 
             Result Submit(ICommandBuffer* _cmdBuffer, ISwapchain* _swapchain, IFence* _fence) override;
@@ -42,14 +41,15 @@ namespace RHI
             std::unique_ptr<IFence>               CreateFence(bool _signaled) override;
             std::unique_ptr<IPipeline>            CreatePipeline(const struct GraphicsPipelineDesc& _graphicsPipelineDesc) override;
             std::unique_ptr<IDescriptorPool>      CreateDescriptorPool(uint32_t _maxSets) override;
-            std::unique_ptr<IDescriptorSet>       CreateDescriptorSet(IDescriptorSetLayout* _layout, IDescriptorPool* _pool, IBuffer* _uniformBuffer) override;
+            std::unique_ptr<IDescriptorSet>       CreateDescriptorSet(IDescriptorSetLayout* _layout, IDescriptorPool* _pool, IUniformBuffer* _uniformBuffer) override;
             std::unique_ptr<IDescriptorSetLayout> CreateDescriptorSetLayout(const DescriptorSetLayoutDesc& _desc) override;
             std::unique_ptr<IBuffer>              CreateBuffer(ICommandPool* _commandPool, BufferDesc& _bufferDesc) override;
-            std::unique_ptr<IShader>              CreateShader(const char* _shaderPath, ShaderType _type) override;
+            std::unique_ptr<IUniformBuffer>       CreateUniformBuffer(const void* _data, size_t _size) override;
+            std::unique_ptr<IShader>              CreateShader(const ShaderDesc& _desc) override;
 
             void WaitIdle() override;
 
-            VkDevice GetHandle() const
+            VkDevice_T* GetHandle() const
             {
                 return device;
             }
@@ -59,17 +59,17 @@ namespace RHI
                 return *instance;
             }
 
-            VkPhysicalDevice GetPhysicalDeviceHandle() const
+            VkPhysicalDevice_T* GetPhysicalDeviceHandle() const
             {
                 return m_physicalDevice;
             }
 
-            VkQueue GetGraphicsQueueHandle() const
+            VkQueue_T* GetGraphicsQueueHandle() const
             {
                 return graphicsQueueHandle;
             }
 
-            VkQueue GetPresentQueueHandle() const
+            VkQueue_T* GetPresentQueueHandle() const
             {
                 return presentQueueHandle;
             }
@@ -84,13 +84,13 @@ namespace RHI
                 return presentQueue.GetQueue().value();
             }
 
-            SwapChainSupportDetails QuerySwapChainSupport(VkSurfaceKHR _surface) const;
+            struct SwapChainSupportDetails QuerySwapChainSupport(VkSurfaceKHR_T* _surface) const;
 
         private:
 
-            void PickPhysicalDevice(VkInstance instance, VkSurfaceKHR _surface);
-            bool IsDeviceSuitable(VkSurfaceKHR _surface);
+            void PickPhysicalDevice(VkInstance_T* instance, VkSurfaceKHR_T* _surface);
+            bool IsDeviceSuitable(VkSurfaceKHR_T* _surface);
             bool CheckDeviceExtensionSupport() const;
-            void FindQueueFamilies(VkSurfaceKHR _surface);
+            void FindQueueFamilies(VkSurfaceKHR_T* _surface);
     };
 } // namespace RHI

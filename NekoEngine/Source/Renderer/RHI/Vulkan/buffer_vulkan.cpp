@@ -4,6 +4,7 @@
 #include <RHI/Vulkan/command_buffer_vulkan.h>
 #include <RHI/Include/i_type.h>
 #include <RHI/Vulkan/helper_vulkan.h>
+#include <RHI/Vulkan/vulkan_pch.h>
 #include <Logs/log.h>
 
 DEFINE_LOG_CATEGORY(LogRHIBufferVulkan)
@@ -18,24 +19,30 @@ RHI::BufferVulkan::BufferVulkan(DeviceVulkan& _device, ICommandPool* _commandPoo
     {
         CreateIndexBuffer(_commandPool);
     }
-    else if (bufferDesc.type == BufferType::UniformBuffer)
+    else
     {
-        CreateUniformBuffers();
+        LOG(logFatal, LogRHIBufferVulkan, "Trying to create a buffer other than Index/Vertex buffer");
     }
 }
 
 RHI::BufferVulkan::~BufferVulkan()
 {
+    LOG(logInfo, LogRHIBufferVulkan, (bufferDesc.type == BufferType::VertexBuffer ? "Vertex" : "Index"), " buffer destroy");
     vkDestroyBuffer(device.GetHandle(), handle, nullptr);
     vkFreeMemory(device.GetHandle(), memory, nullptr);
 }
 
-void RHI::BufferVulkan::Update(const void* _data, size_t _size)
+VkBuffer_T*& RHI::BufferVulkan::GetHandle()
 {
-    memcpy(mapped, _data, _size);
+    return handle;
 }
 
-void RHI::BufferVulkan::CreateBuffer(VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags properties, VkBuffer& buffer, VkDeviceMemory& bufferMemory)
+VkDeviceMemory_T*& RHI::BufferVulkan::GetVulkanBufferMemory()
+{
+    return memory;
+}
+
+void RHI::BufferVulkan::CreateBuffer(uint64_t size, uint32_t usage, uint32_t properties, VkBuffer_T*& buffer, VkDeviceMemory_T*& bufferMemory)
 {
     VkBufferCreateInfo bufferInfo{};
     bufferInfo.sType       = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
@@ -66,7 +73,7 @@ void RHI::BufferVulkan::CreateBuffer(VkDeviceSize size, VkBufferUsageFlags usage
 
 // VK_BUFFER_USAGE_TRANSFER_SRC_BIT: Buffer can be used as source in a memory transfer operation.
 // VK_BUFFER_USAGE_TRANSFER_DST_BIT: Buffer can be used as destination in a memory transfer operation.
-void RHI::BufferVulkan::CopyBuffer(ICommandPool* _commandPool, VkBuffer srcBuffer, VkBuffer dstBuffer, VkDeviceSize size)
+void RHI::BufferVulkan::CopyBuffer(ICommandPool* _commandPool, VkBuffer_T* _srcBuffer, VkBuffer_T* _dstBuffer, uint64_t _size)
 {
     VkCommandBufferAllocateInfo allocInfo{};
     allocInfo.sType              = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
@@ -86,8 +93,8 @@ void RHI::BufferVulkan::CopyBuffer(ICommandPool* _commandPool, VkBuffer srcBuffe
     VkBufferCopy copyRegion{};
     copyRegion.srcOffset = 0; // Optional
     copyRegion.dstOffset = 0; // Optional
-    copyRegion.size      = size;
-    vkCmdCopyBuffer(commandBuffer, srcBuffer, dstBuffer, 1, &copyRegion);
+    copyRegion.size      = _size;
+    vkCmdCopyBuffer(commandBuffer, _srcBuffer, _dstBuffer, 1, &copyRegion);
 
     vkEndCommandBuffer(commandBuffer);
 
@@ -107,8 +114,8 @@ void RHI::BufferVulkan::CopyBuffer(ICommandPool* _commandPool, VkBuffer srcBuffe
 void RHI::BufferVulkan::CreateVertexBuffer(ICommandPool* _commandPool)
 {
     LOG(logTemp, LogRHIBufferVulkan, "Create Vertex Buffer!");
-    VkBuffer       stagingBuffer;
-    VkDeviceMemory stagingBufferMemory;
+    VkBuffer       stagingBuffer = VK_NULL_HANDLE;
+    VkDeviceMemory stagingBufferMemory = VK_NULL_HANDLE;
     CreateBuffer(bufferDesc.size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, stagingBuffer, stagingBufferMemory);
 
     void* data;
@@ -126,8 +133,8 @@ void RHI::BufferVulkan::CreateVertexBuffer(ICommandPool* _commandPool)
 void RHI::BufferVulkan::CreateIndexBuffer(ICommandPool* _commandPool)
 {
     LOG(logTemp, LogRHIBufferVulkan, "Create Index Buffer!");
-    VkBuffer       stagingBuffer;
-    VkDeviceMemory stagingBufferMemory;
+    VkBuffer       stagingBuffer = VK_NULL_HANDLE;
+    VkDeviceMemory stagingBufferMemory = VK_NULL_HANDLE;
     CreateBuffer(bufferDesc.size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, stagingBuffer, stagingBufferMemory);
     void* data;
     vkMapMemory(device.GetHandle(), stagingBufferMemory, 0, bufferDesc.size, 0, &data);
@@ -142,7 +149,7 @@ void RHI::BufferVulkan::CreateIndexBuffer(ICommandPool* _commandPool)
     vkFreeMemory(device.GetHandle(), stagingBufferMemory, nullptr);
 }
 
-uint32_t RHI::BufferVulkan::FindMemoryType(uint32_t typeFilter, VkMemoryPropertyFlags properties)
+uint32_t RHI::BufferVulkan::FindMemoryType(uint32_t typeFilter, uint32_t properties)
 {
     VkPhysicalDeviceMemoryProperties memProperties;
     vkGetPhysicalDeviceMemoryProperties(device.GetPhysicalDeviceHandle(), &memProperties);

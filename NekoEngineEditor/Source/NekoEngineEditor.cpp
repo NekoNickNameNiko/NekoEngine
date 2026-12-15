@@ -5,11 +5,11 @@ using namespace std;
 
 int main(int argc, char* argv[])
 {
-    Application app;
+    Application* app = new Application();
 
     try
     {
-        app.Run();
+        app->Run();
     }
     catch (const std::exception& e)
     {
@@ -17,5 +17,6 @@ int main(int argc, char* argv[])
         return EXIT_FAILURE;
     }
 
+    delete app;
     return EXIT_SUCCESS;
 }

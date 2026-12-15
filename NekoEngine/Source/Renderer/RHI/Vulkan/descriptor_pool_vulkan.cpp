@@ -1,6 +1,7 @@
 #include <RHI/Vulkan/descriptor_pool_vulkan.h>
 #include <RHI/Vulkan/swapchain_vulkan.h>
 #include <RHI/Vulkan/device_vulkan.h>
+#include <RHI/Vulkan/vulkan_pch.h>
 #include <Logs/log.h>
 
 DEFINE_LOG_CATEGORY(LogRHIDescriptorPoolVulkan)
@@ -35,5 +36,6 @@ RHI::DescriptorPoolVulkan::DescriptorPoolVulkan(DeviceVulkan& _device, uint32_t 
 
 RHI::DescriptorPoolVulkan::~DescriptorPoolVulkan()
 {
+    LOG(logInfo, LogRHIDescriptorPoolVulkan, "Descriptor Pool destroy");
     vkDestroyDescriptorPool(device.GetHandle(), descriptorPool, nullptr);
 }

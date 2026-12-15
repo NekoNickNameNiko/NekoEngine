@@ -7,6 +7,7 @@
 #include <RHI/Include/i_type.h>
 #include <RHI/Include/i_render_hardware_interface.h>
 #include <RHI/Include/rhi_pch.h>
+#include <Window/window.h>
 #include <Logs/log_macro.h>
 
 DECLARE_LOG_CATEGORY_EXTERN(LogRenderer)
@@ -23,8 +24,10 @@ namespace RHI
 
     struct Objet
     {
-            MaterialInstance*                 materialInstance;
-            MeshRenderer*                     meshRenderer;
+            Math::Matrix4     transform;
+            MaterialInstance* materialInstance;
+            MeshRenderer*     meshRenderer;
+
             std::vector<std::unique_ptr<RHI::IDescriptorSet>> descriptorSets;
 
             void Record(RHI::ICommandBuffer* cmd, uint32_t frameIndex) const;
@@ -50,8 +53,14 @@ namespace RHI
         public:
 
             class IDescriptorSetLayout* GetOrCreate(IDevice&, const DescriptorSetLayoutDesc&);
+            void                        Clear();
     };
 } // namespace RHI
+
+namespace Window
+{
+    class IWindow;
+}
 
 class Renderer
 {
@@ -67,11 +76,12 @@ class Renderer
         uint32_t currentFrame       = 0;
         bool     framebufferResized = false;
 
-        void* window;
+        Window::IWindow* window;
+        bool             minimized = false;
 
     public:
 
-        void Init(void* _window, RHI::RHI_API _api);
+        void Init(Window::IWindow* _window, RHI::RHI_API _api);
 
         void Finalize();
         void DrawFrame();
@@ -91,14 +101,14 @@ class Renderer
 
         // Resources
 
-        //RHI::Objet*       CreateContext(const RHI::ContextCreateInfo& info);
-        //Mesh*             CreateMesh(const std::vector<Vertex>& vertices, const std::vector<uint16_t>& indices);
-        //Material*         CreateMaterial(const char* vertPath, const char* fragPath, size_t _uniformBufferSize);
-        //MaterialInstance* CreateMaterialInstance(Material& mat);
+        RHI::Objet*       CreateContext(const RHI::ContextCreateInfo& info);
+        Mesh*             CreateMesh(const std::vector<Vertex>& vertices, const std::vector<uint16_t>& indices);
+        Material*         CreateMaterial(const char* vertPath, const char* fragPath, size_t _uniformBufferSize);
+        MaterialInstance* CreateMaterialInstance(Material& mat);
 
-        //void DestroyMesh(Mesh* mesh);
-        //void DestroyMaterial(Material* mat);
-        //void DestroyMaterialInstance(MaterialInstance* instance);
+        void DestroyMesh(Mesh* mesh);
+        void DestroyMaterial(Material* mat);
+        void DestroyMaterialInstance(MaterialInstance* instance);
 
     private:
 

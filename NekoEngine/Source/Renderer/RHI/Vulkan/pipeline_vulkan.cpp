@@ -6,6 +6,7 @@
 #include <RHI/Vulkan/command_buffer_vulkan.h>
 #include <RHI/Include/i_type.h>
 #include <RHI/Vulkan/helper_vulkan.h>
+#include <RHI/Vulkan/vulkan_pch.h>
 #include <Logs/log.h>
 #include <array>
 
@@ -17,9 +18,32 @@ RHI::PipelineVulkan::PipelineVulkan(DeviceVulkan& _device, const GraphicsPipelin
     {
         LOG(logFatal, LogRHIPipelineVulkan, "Shaders must be set before creating the pipeline!");
     }
+
+    ShaderVulkan* vertexShader      = Helper::As<ShaderVulkan>(_graphDesc.vertexShader);
+    ShaderVulkan* fragmentShader    = Helper::As<ShaderVulkan>(_graphDesc.fragmentShader);
+    shaderStages                    = vertexShader->GetStage() | fragmentShader->GetStage();
+    VkShaderStageFlagBits vertStage = Helper::ToVKStageBit(vertexShader->GetStage());
+    VkShaderStageFlagBits fragStage = Helper::ToVKStageBit(fragmentShader->GetStage());
+
+    LOG(logTemp, LogRHIPipelineVulkan, "Creating Vertex Shader for pipeline...");
+    VkPipelineShaderStageCreateInfo vertexStageInfo{};
+    vertexStageInfo.sType  = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+    vertexStageInfo.stage  = vertStage;
+    vertexStageInfo.module = vertexShader->GetModule();
+    vertexStageInfo.pName  = vertexShader->GetEntryPoint().c_str();
+
+    LOG(logTemp, LogRHIPipelineVulkan, "Creating Fragment Shader for pipeline...");
+    VkPipelineShaderStageCreateInfo fragmentStageInfo{};
+    fragmentStageInfo.sType  = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+    fragmentStageInfo.stage  = fragStage;
+    fragmentStageInfo.module = fragmentShader->GetModule();
+    fragmentStageInfo.pName  = fragmentShader->GetEntryPoint().c_str();
+
+    LOG(logTemp, LogRHIPipelineVulkan, "Creating constant push for pipeline...");
+    VkPushConstantRange constantRange{ .stageFlags = Helper::ToVK(shaderStages), .offset = 0u, .size = kMaxPushSize};
+
     LOG(logTemp, LogRHIPipelineVulkan, "Creating graphics pipeline...");
-    VkPipelineShaderStageCreateInfo shaderStages[] = { Helper::As<ShaderVulkan>(_graphDesc.vertexShader)->GetVulkanShaderStageInfo(),
-                                                       Helper::As<ShaderVulkan>(_graphDesc.fragmentShader)->GetVulkanShaderStageInfo() };
+    VkPipelineShaderStageCreateInfo shaderStages[] = { vertexStageInfo, fragmentStageInfo };
 
     // Vertex input
     VkPipelineVertexInputStateCreateInfo vertexInputInfo{};
@@ -104,10 +128,11 @@ RHI::PipelineVulkan::PipelineVulkan(DeviceVulkan& _device, const GraphicsPipelin
     dynamicState.pDynamicStates    = dynamicStates.data();
 
     VkPipelineLayoutCreateInfo pipelineLayoutInfo{};
-    pipelineLayoutInfo.sType          = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-    pipelineLayoutInfo.setLayoutCount = 1;
-    // pipelineLayoutInfo.pushConstantRangeCount = 0;
-    pipelineLayoutInfo.pSetLayouts = &Helper::As<DescriptorSetLayoutVulkan>(_graphDesc.layout)->GetHandle();
+    pipelineLayoutInfo.sType                  = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+    pipelineLayoutInfo.setLayoutCount         = 1;
+    pipelineLayoutInfo.pPushConstantRanges    = &constantRange;
+    pipelineLayoutInfo.pushConstantRangeCount = 1;
+    pipelineLayoutInfo.pSetLayouts            = Helper::As<DescriptorSetLayoutVulkan>(_graphDesc.layout)->GetHandle();
 
     if (vkCreatePipelineLayout(device.GetHandle(), &pipelineLayoutInfo, nullptr, &pipelineLayout) != VK_SUCCESS)
     {
@@ -116,13 +141,26 @@ RHI::PipelineVulkan::PipelineVulkan(DeviceVulkan& _device, const GraphicsPipelin
 
     VkFormat colorFormat = Helper::ToVK(_graphDesc.colorFormats[0]);
 
+    VkPipelineDepthStencilStateCreateInfo ds{};
+    ds.sType            = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
+    ds.depthTestEnable  = VK_TRUE;
+    ds.depthWriteEnable = VK_TRUE;
+    ds.depthCompareOp   = VK_COMPARE_OP_LESS;
+
     VkPipelineRenderingCreateInfo renderingInfo{};
     renderingInfo.sType                   = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
     renderingInfo.pNext                   = VK_NULL_HANDLE;
     renderingInfo.colorAttachmentCount    = 1;
     renderingInfo.pColorAttachmentFormats = &colorFormat;
-    renderingInfo.depthAttachmentFormat   = Helper::ToVK(_graphDesc.depthFormat); // depth_format 
+    renderingInfo.depthAttachmentFormat   = Helper::ToVK(_graphDesc.depthFormat); // depth_format
     renderingInfo.stencilAttachmentFormat = Helper::ToVK(_graphDesc.stencilFormat);
+
+    VkPipelineViewportStateCreateInfo viewportState{};
+    viewportState.sType         = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
+    viewportState.viewportCount = 1;
+    viewportState.pViewports    = VK_NULL_HANDLE;
+    viewportState.scissorCount  = 1;
+    viewportState.pScissors     = VK_NULL_HANDLE;
 
     VkGraphicsPipelineCreateInfo pipelineInfo{};
     pipelineInfo.sType      = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
@@ -131,10 +169,10 @@ RHI::PipelineVulkan::PipelineVulkan(DeviceVulkan& _device, const GraphicsPipelin
 
     pipelineInfo.pVertexInputState   = &vertexInputInfo;
     pipelineInfo.pInputAssemblyState = &inputAssembly;
-    pipelineInfo.pViewportState      = VK_NULL_HANDLE; // Viewport is dynamics
+    pipelineInfo.pViewportState      = &viewportState; // Viewport is dynamics
     pipelineInfo.pRasterizationState = &rasterizer;
     pipelineInfo.pMultisampleState   = &multisampling;
-    pipelineInfo.pDepthStencilState  = nullptr; // Optional
+    pipelineInfo.pDepthStencilState  = &ds; // Optional
     pipelineInfo.pColorBlendState    = &colorBlending;
     pipelineInfo.pDynamicState       = &dynamicState;
     pipelineInfo.layout              = pipelineLayout;
@@ -153,8 +191,24 @@ RHI::PipelineVulkan::PipelineVulkan(DeviceVulkan& _device, const GraphicsPipelin
 
 RHI::PipelineVulkan::~PipelineVulkan()
 {
+    LOG(logInfo, LogRHIPipelineVulkan, "Pipeline destroy");
     vkDestroyPipeline(device.GetHandle(), graphicsPipeline, nullptr);
     vkDestroyPipelineLayout(device.GetHandle(), pipelineLayout, nullptr);
+}
+
+RHI::ShaderStage RHI::PipelineVulkan::GetShaderStages() const
+{
+    return shaderStages;
+}
+
+VkPipeline_T* RHI::PipelineVulkan::GetGraphics() const
+{
+    return graphicsPipeline;
+}
+
+VkPipelineLayout_T* RHI::PipelineVulkan::GetLayout() const
+{
+    return pipelineLayout;
 }
 
 VkVertexInputBindingDescription RHI::PipelineVulkan::GetBindingDescription()

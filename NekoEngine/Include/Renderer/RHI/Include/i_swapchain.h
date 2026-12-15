@@ -17,7 +17,7 @@ namespace RHI
 
         virtual Result AcquireNextImage(int _frameIndex) = 0;
         virtual Result Present() = 0;
-        virtual Result Resize(uint32_t _width, uint32_t _height) = 0;
+        virtual Result Resize() = 0;
 
         virtual class ITexture* GetCurrentTexture() const = 0;
         virtual uint32_t GetFrameCount() const = 0;

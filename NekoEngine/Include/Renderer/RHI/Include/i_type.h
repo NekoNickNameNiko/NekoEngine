@@ -4,6 +4,7 @@
 #include <vector>
 
 using namespace Math;
+#define FORCE_ALIGNED_TYPES
 
 #ifdef FORCE_ALIGNED_TYPES
 #define ALIGN16 alignas(16)
@@ -26,6 +27,16 @@ struct UniformBufferObject
         ALIGN16 Matrix4 model;
         ALIGN16 Matrix4 view;
         ALIGN16 Matrix4 proj;
+};
+
+static constexpr uint32_t kMaxPushSize = 128; // 128 byte is the smallest size every api can use
+
+// TODO : Extend to index only, other in storage buffer
+struct ALIGN16 PushConstant
+{
+        Matrix4  model;
+        uint32_t materialId;
+        uint32_t _pad[3];
 };
 
 namespace RHI
@@ -78,13 +89,53 @@ namespace RHI
         SampledImage
     };
 
-    enum class ShaderStage : uint32_t
+    // Note: uintptr_t: Unsigned integer type guaranteed to be large enough to safely store and restore a pointer address (<stdint.h> / <cstdint>).
+
+    enum class ShaderStage : uintptr_t
     {
         Vertex   = 1 << 0,
         Fragment = 1 << 1,
         Compute  = 1 << 2,
-        All      = 0xFFFFFFFF
+        All      = 0xFFFFFFFF,
+        None     = 0
     };
+
+    inline constexpr ShaderStage operator|(ShaderStage _l, ShaderStage _r)
+    {
+        return static_cast<ShaderStage>(static_cast<uintptr_t>(_l) | static_cast<uintptr_t>(_r));
+    }
+    inline constexpr ShaderStage operator^(ShaderStage _l, ShaderStage _r)
+    {
+        return static_cast<ShaderStage>(static_cast<uintptr_t>(_l) ^ static_cast<uintptr_t>(_r));
+    }
+    inline constexpr ShaderStage operator&(ShaderStage _l, ShaderStage _r)
+    {
+        return static_cast<ShaderStage>(static_cast<uintptr_t>(_l) & static_cast<uintptr_t>(_r));
+    }
+    inline constexpr ShaderStage operator~(ShaderStage _shader)
+    {
+        return static_cast<ShaderStage>(~static_cast<uintptr_t>(_shader));
+    }
+
+    inline ShaderStage& operator|=(ShaderStage& _l, ShaderStage _r)
+    {
+        _l = _l | _r;
+        return _l;
+    }
+    inline ShaderStage& operator&=(ShaderStage& _l, ShaderStage _r)
+    {
+        _l = _l & _r;
+        return _l;
+    }
+    inline ShaderStage& operator^=(ShaderStage& _l, ShaderStage _r)
+    {
+        _l = _l ^ _r;
+        return _l;
+    }
+
+    constexpr bool HasFlag(ShaderStage _v, ShaderStage _f) {
+        return (uintptr_t(_v) & uintptr_t(_f)) != 0;
+    }
 
     enum class BufferType
     {
@@ -106,6 +157,14 @@ namespace RHI
         Vertex,
         Fragment,
         Undefined
+    };
+
+    struct ShaderDesc
+    {
+            std::string entryPoint = "main";
+            std::string shaderPath;
+            ShaderStage stage = ShaderStage::None;
+            ShaderType  type  = ShaderType::Undefined;
     };
 
     struct Viewport

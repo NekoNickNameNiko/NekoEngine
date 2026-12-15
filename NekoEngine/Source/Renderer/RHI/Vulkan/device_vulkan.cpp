@@ -7,32 +7,41 @@
 #include <RHI/Vulkan/command_buffer_vulkan.h>
 #include <RHI/Vulkan/command_pool_vulkan.h>
 #include <RHI/Vulkan/buffer_vulkan.h>
+#include <RHI/Vulkan/uniform_buffer_vulkan.h>
 #include <RHI/Vulkan/descriptor_set_layout_vulkan.h>
 #include <RHI/Vulkan/descriptor_sets_vulkan.h>
 #include <RHI/Vulkan/descriptor_pool_vulkan.h>
 #include <RHI/Vulkan/pipeline_vulkan.h>
 #include <RHI/Vulkan/shader_vulkan.h>
-#include <RHI/Vulkan/vulkan_config.h>
+#include <RHI/Vulkan/vulkan_support.h>
 #include <RHI/Include/i_type.h>
-#include <Logs/log.h>
-#include <set>
-
-// TODO : suspicious include, make in global?
 #include <RHI/Include/helper.h>
+#include <Window/window.h>
+#include <Logs/log.h>
+
+#include <set>
 #include <map>
 
 DEFINE_LOG_CATEGORY(LogRHIDeviceVulkan)
 
+inline constexpr std::array<const char*, 1> kDeviceExtensions = { VK_KHR_SWAPCHAIN_EXTENSION_NAME };
+
 using namespace RHI;
 
-RHI::DeviceVulkan::DeviceVulkan(void* _window) : window(_window)
+RHI::DeviceVulkan::DeviceVulkan(Window::IWindow* _window) : window(_window)
 {
-    instance = std::make_unique<InstanceVulkan>(window);
+    LOG(logTemp, LogRHIDeviceVulkan, "Initialize Volk");
+    if (volkInitialize() != VK_SUCCESS)
+    {
+        LOG(logFatal, LogRHIDeviceVulkan, "Failed to initialize volk");
+        return;
+    }
+    instance = std::make_unique<InstanceVulkan>(window->GetHandle());
 
     LOG(logTemp, LogRHIDeviceVulkan, "Create device!");
 
     { // Temp surface, only for selection
-        SurfaceVulkan tmp(*instance, window);
+        SurfaceVulkan tmp(*instance, window->GetHandle());
         PickPhysicalDevice(instance->GetVulkanInstanceHandle(), tmp.GetHandle());
         FindQueueFamilies(tmp.GetHandle());
     }
@@ -81,7 +90,9 @@ RHI::DeviceVulkan::DeviceVulkan(void* _window) : window(_window)
 
 RHI::DeviceVulkan::~DeviceVulkan()
 {
+    LOG(logInfo, LogRHIDeviceVulkan, "Device destroy");
     vkDestroyDevice(device, nullptr);
+    instance.reset();
 }
 
 Result RHI::DeviceVulkan::Submit(ICommandBuffer* _cmdBuffer, ISwapchain* _swapchain, IFence* _fence)
@@ -140,7 +151,7 @@ std::unique_ptr<IDescriptorPool> RHI::DeviceVulkan::CreateDescriptorPool(uint32_
     return std::make_unique<DescriptorPoolVulkan>(*this, _maxSets);
 }
 
-std::unique_ptr<IDescriptorSet> RHI::DeviceVulkan::CreateDescriptorSet(IDescriptorSetLayout* _layout, IDescriptorPool* _pool, IBuffer* _uniformBuffer)
+std::unique_ptr<IDescriptorSet> RHI::DeviceVulkan::CreateDescriptorSet(IDescriptorSetLayout* _layout, IDescriptorPool* _pool, IUniformBuffer* _uniformBuffer)
 {
     return std::make_unique<DescriptorSetVulkan>(*this, _layout, _pool, _uniformBuffer);
 }
@@ -155,9 +166,14 @@ std::unique_ptr<IBuffer> RHI::DeviceVulkan::CreateBuffer(ICommandPool* _commandP
     return std::make_unique<BufferVulkan>(*this, _commandPool, _bufferDesc);
 }
 
-std::unique_ptr<IShader> RHI::DeviceVulkan::CreateShader(const char* _shaderPath, ShaderType _type)
+std::unique_ptr<IUniformBuffer> RHI::DeviceVulkan::CreateUniformBuffer(const void* _data, size_t _size)
 {
-    return std::make_unique<ShaderVulkan>(*this, _shaderPath, _type);
+    return std::make_unique<UniformBufferVulkan>(*this, _data, _size);
+}
+
+std::unique_ptr<IShader> RHI::DeviceVulkan::CreateShader(const ShaderDesc& _desc)
+{
+    return std::make_unique<ShaderVulkan>(*this, _desc);
 }
 
 void RHI::DeviceVulkan::WaitIdle()
@@ -165,25 +181,25 @@ void RHI::DeviceVulkan::WaitIdle()
     vkDeviceWaitIdle(device);
 }
 
-void RHI::DeviceVulkan::PickPhysicalDevice(VkInstance instance, VkSurfaceKHR surface)
+void RHI::DeviceVulkan::PickPhysicalDevice(VkInstance_T* _instance, VkSurfaceKHR_T* _surface)
 {
     uint32_t deviceCount = 0;
-    vkEnumeratePhysicalDevices(instance, &deviceCount, nullptr);
+    vkEnumeratePhysicalDevices(_instance, &deviceCount, nullptr);
 
     if (deviceCount == 0)
     {
-        throw std::runtime_error("failed to find GPUs with Vulkan support!");
+        LOG(logFatal, LogRHIDeviceVulkan, "failed to find GPUs with Vulkan support!");
     }
 
     std::vector<VkPhysicalDevice> physicalDevices(deviceCount);
-    vkEnumeratePhysicalDevices(instance, &deviceCount, physicalDevices.data());
+    vkEnumeratePhysicalDevices(_instance, &deviceCount, physicalDevices.data());
 
     // TODO : choose the right GPU
     for (const auto& physicalDevice : physicalDevices)
     {
         m_physicalDevice = physicalDevice;
-        FindQueueFamilies(surface);
-        if (IsDeviceSuitable(surface))
+        FindQueueFamilies(_surface);
+        if (IsDeviceSuitable(_surface))
         {
             break;
         }
@@ -191,46 +207,46 @@ void RHI::DeviceVulkan::PickPhysicalDevice(VkInstance instance, VkSurfaceKHR sur
 
     if (m_physicalDevice == VK_NULL_HANDLE)
     {
-        throw std::runtime_error("failed to find a suitable GPU!");
+        LOG(logFatal, LogRHIDeviceVulkan, "failed to find a suitable GPU!");
     }
 }
 
-bool RHI::DeviceVulkan::IsDeviceSuitable(VkSurfaceKHR surface)
+bool RHI::DeviceVulkan::IsDeviceSuitable(VkSurfaceKHR_T* _surface)
 {
     bool extensionsSupported = CheckDeviceExtensionSupport();
 
     bool swapChainAdequate = false;
     if (extensionsSupported)
     {
-        SwapChainSupportDetails swapchainSupportData = QuerySwapChainSupport(surface);
-        swapChainAdequate    = !swapchainSupportData.formats.empty() && !swapchainSupportData.presentModes.empty();
+        SwapChainSupportDetails swapchainSupportData = QuerySwapChainSupport(_surface);
+        swapChainAdequate                            = !swapchainSupportData.formats.empty() && !swapchainSupportData.presentModes.empty();
     }
 
     return graphicsQueue.GetQueue().has_value() && presentQueue.GetQueue().has_value() && extensionsSupported && swapChainAdequate;
 }
 
-SwapChainSupportDetails RHI::DeviceVulkan::QuerySwapChainSupport(VkSurfaceKHR surface) const
+SwapChainSupportDetails RHI::DeviceVulkan::QuerySwapChainSupport(VkSurfaceKHR_T* _surface) const
 {
     SwapChainSupportDetails details;
 
-    vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_physicalDevice, surface, &details.capabilities);
+    vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_physicalDevice, _surface, &details.capabilities);
 
-    uint32_t formatCount;
-    vkGetPhysicalDeviceSurfaceFormatsKHR(m_physicalDevice, surface, &formatCount, nullptr);
+    uint32_t formatCount = 0;
+    vkGetPhysicalDeviceSurfaceFormatsKHR(m_physicalDevice, _surface, &formatCount, nullptr);
 
     if (formatCount != 0)
     {
         details.formats.resize(formatCount);
-        vkGetPhysicalDeviceSurfaceFormatsKHR(m_physicalDevice, surface, &formatCount, details.formats.data());
+        vkGetPhysicalDeviceSurfaceFormatsKHR(m_physicalDevice, _surface, &formatCount, details.formats.data());
     }
 
-    uint32_t presentModeCount;
-    vkGetPhysicalDeviceSurfacePresentModesKHR(m_physicalDevice, surface, &presentModeCount, nullptr);
+    uint32_t presentModeCount = 0;
+    vkGetPhysicalDeviceSurfacePresentModesKHR(m_physicalDevice, _surface, &presentModeCount, nullptr);
 
     if (presentModeCount != 0)
     {
         details.presentModes.resize(presentModeCount);
-        vkGetPhysicalDeviceSurfacePresentModesKHR(m_physicalDevice, surface, &presentModeCount, details.presentModes.data());
+        vkGetPhysicalDeviceSurfacePresentModesKHR(m_physicalDevice, _surface, &presentModeCount, details.presentModes.data());
     }
     return details;
 }
@@ -244,16 +260,12 @@ bool RHI::DeviceVulkan::CheckDeviceExtensionSupport() const
     vkEnumerateDeviceExtensionProperties(m_physicalDevice, nullptr, &extensionCount, availableExtensions.data());
 
     std::set<std::string> requiredExtensions(kDeviceExtensions.begin(), kDeviceExtensions.end());
-
-    for (const auto& extension : availableExtensions)
-    {
-        requiredExtensions.erase(extension.extensionName);
-    }
+    LOG(logInfo, LogRHIDeviceVulkan, extensionCount, " extensions supported");
 
     return requiredExtensions.empty();
 }
 
-void RHI::DeviceVulkan::FindQueueFamilies(VkSurfaceKHR surface)
+void RHI::DeviceVulkan::FindQueueFamilies(VkSurfaceKHR_T* _surface)
 {
     uint32_t queueFamilyCount = 0;
     vkGetPhysicalDeviceQueueFamilyProperties(m_physicalDevice, &queueFamilyCount, nullptr);
@@ -270,7 +282,7 @@ void RHI::DeviceVulkan::FindQueueFamilies(VkSurfaceKHR surface)
         }
 
         VkBool32 presentSupport = false;
-        vkGetPhysicalDeviceSurfaceSupportKHR(m_physicalDevice, i, surface, &presentSupport);
+        vkGetPhysicalDeviceSurfaceSupportKHR(m_physicalDevice, i, _surface, &presentSupport);
 
         if (presentSupport)
         {
