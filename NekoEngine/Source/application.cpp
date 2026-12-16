@@ -3,6 +3,12 @@
 #include <Window/window.h>
 #include <Logs/log.h>
 
+// TODO
+// Ressource Manager
+// Time Manager
+// Gameobject
+// Components system
+
 DEFINE_LOG_CATEGORY(LogRHIVulkan)
 DEFINE_LOG_CATEGORY(LogApplication)
 
@@ -16,6 +22,7 @@ void Application::Run()
 // TODO : Update to Render API version
 void Application::InitWindow()
 {
+    Logger::LogBuffer::Init();
     Logger::EnableImmediateFlush(true);
     Logger::EnableFileWriting(false);
     Logger::EnableFileNameAndLine(false);
@@ -48,15 +55,28 @@ void Application::MainLoop()
     renderer.Init(window.get(), RHI::RHI_API::Vulkan);
 
     // Init all resources
-    Mesh*             mesh       = renderer.CreateMesh(vertices, indices);
-    Material*         M_default  = renderer.CreateMaterial("Assets/Shaders/default.vert.spv", "Assets/Shaders/default.frag.spv", sizeof(UniformBufferObject));
+    Mesh* mesh = renderer.CreateMesh(vertices, indices);
+
+    RHI::DescriptorBinding binding{};
+    binding.binding = 0;
+    binding.count   = 1;
+    binding.type    = RHI::DescriptorType::UniformBuffer;
+    binding.stages  = RHI::ShaderStage::Vertex;
+
+    MaterialDesc matDesc{};
+    matDesc.vertPath = "Assets/Shaders/default.vert.spv";
+    matDesc.fragPath = "Assets/Shaders/default.frag.spv";
+    matDesc.bindings.push_back(binding);
+    matDesc.uniformBufferSize = sizeof(UniformBufferObject);
+
+    Material*         M_default  = renderer.CreateMaterial(matDesc);
     MaterialInstance* MI_default = renderer.CreateMaterialInstance(*M_default);
 
     MeshRenderer meshRenderer;
     meshRenderer.SetMesh(mesh);
     meshRenderer.SetMaterialInstance(MI_default);
 
-    RHI::Objet* obj = renderer.CreateContext({ .materialInstance = MI_default, .mesh = &meshRenderer });
+    Objet* obj = renderer.CreateContext({ .materialInstance = MI_default, .mesh = &meshRenderer });
 
     renderer.Finalize();
 
@@ -112,7 +132,7 @@ void Application::MainLoop()
         UniformBufferObject uboCamera{};
 
         uboCamera.model = Matrix4::CreateZRotationMatrix(time * (90.0f * PI / 180.0f));
-        obj->transform = Matrix4::CreateZRotationMatrix(time * (90.0f * PI / 180.0f));
+        obj->transform  = Matrix4::CreateZRotationMatrix(time * (90.0f * PI / 180.0f));
         uboCamera.view  = Matrix4::LookAt(Vector3(1.0f, 1.0f, 1.0f), Vector3(0.0f, 0.0f, 0.0f), Vector3(0.0f, 0.0f, 1.0f));
         uboCamera.proj  = Matrix4::GetPerspectiveMatrix(width, height, 0.1f, 10.0f, 90.f);
         uboCamera.proj(1, 1) *= -1;

@@ -60,7 +60,7 @@ void Renderer::Shutdown()
     descriptorLayoutCache.Clear();
     descriptorPool.reset();
     globalCommandpool.reset();
-    for (RHI::Objet* obj : renderedInstances)
+    for (Objet* obj : renderedInstances)
     {
         for (std::unique_ptr<RHI::IDescriptorSet>& descSet : obj->descriptorSets)
         {
@@ -121,60 +121,71 @@ void Renderer::UpdateUniformBuffers(const void* data, size_t size)
     }
 }
 
-Material* Renderer::CreateMaterial(const char* _vertPath, const char* _fragPath, size_t _uniformBufferSize)
+Material* Renderer::CreateMaterial(const MaterialDesc& _desc)
 {
     LOG(logTemp, LogRenderer, "Create Material...");
-    Material* mat = new Material();
+
+    if (!_desc.vertPath || !_desc.fragPath)
+    {
+        LOG(logError, LogRenderer, "Missing shader path");
+        return nullptr;
+    }
+    if (!std::filesystem::exists(_desc.vertPath))
+    {
+        LOG(logError, LogRenderer, "Vertex shader not found: ", _desc.vertPath);
+        return nullptr;
+    }
+    if (!std::filesystem::exists(_desc.fragPath))
+    {
+        LOG(logError, LogRenderer, "Fragment shader not found: ", _desc.fragPath);
+        return nullptr;
+    }
+
+    std::unique_ptr<Material> mat = std::make_unique<Material>();
 
     RHI::ShaderDesc vertDesc{};
-    vertDesc.entryPoint;
-    vertDesc.shaderPath = _vertPath;
-    vertDesc.stage      = RHI::ShaderStage::Vertex;
-    vertDesc.type       = RHI::ShaderType::Vertex;
+    vertDesc.shaderPath = _desc.vertPath;
+    vertDesc.stage = RHI::ShaderStage::Vertex;
+    vertDesc.type = RHI::ShaderType::Vertex;
 
     RHI::ShaderDesc fragDesc{};
-    fragDesc.entryPoint;
-    fragDesc.shaderPath = _fragPath;
-    fragDesc.stage      = RHI::ShaderStage::Fragment;
-    fragDesc.type       = RHI::ShaderType::Fragment;
+    fragDesc.shaderPath = _desc.fragPath;
+    fragDesc.stage = RHI::ShaderStage::Fragment;
+    fragDesc.type = RHI::ShaderType::Fragment;
 
-    if (std::filesystem::exists(_vertPath))
-        mat->SetVertexShader(std::move(device->CreateShader(vertDesc)));
-    else
-        LOG(logFatal, LogRenderer, "Vertex shader path is invalid !");
+    mat->SetVertexShader(device->CreateShader(vertDesc));
+    mat->SetFragmentShader(device->CreateShader(fragDesc));
 
-    if (std::filesystem::exists(_vertPath))
-        mat->SetFragmentShader(std::move(device->CreateShader(fragDesc)));
-    else
-        LOG(logFatal, LogRenderer, "Fragment shader path is invalid !");
+    if (!mat->GetVertexShader() || !mat->GetFragmentShader())
+    {
+        LOG(logError, LogRenderer, "Shader creation failed");
+        return nullptr;
+    }
 
-    RHI::DescriptorBinding bind{};
-    bind.binding = 0;
-    bind.count   = 1;
-    bind.type    = RHI::DescriptorType::UniformBuffer;
-    bind.stages  = RHI::ShaderStage::Vertex;
+    RHI::DescriptorSetLayoutDesc layoutDesc{};
+    layoutDesc.bindings = _desc.bindings;
+    RHI::IDescriptorSetLayout* layout = descriptorLayoutCache.GetOrCreate(*device, layoutDesc);
 
-    RHI::DescriptorSetLayoutDesc descLayout{};
-    descLayout.bindings.push_back(bind);
+    RHI::GraphicsPipelineDesc pipeDesc{};
+    pipeDesc.vertexShader = mat->GetVertexShader();
+    pipeDesc.fragmentShader = mat->GetFragmentShader();
+    pipeDesc.layout = layout;
+    pipeDesc.colorFormats = _desc.colorFormats;
+    pipeDesc.depthFormat = _desc.depthFormat;
+    pipeDesc.stencilFormat = _desc.stencilFormat;
 
-    RHI::IDescriptorSetLayout* descSetLayout = descriptorLayoutCache.GetOrCreate(*device, descLayout);
+    std::unique_ptr<RHI::IPipeline> pipeline = device->CreatePipeline(pipeDesc);
+    if (!pipeline)
+    {
+        LOG(logError, LogRenderer, "Pipeline creation failed");
+        return nullptr;
+    }
 
-    std::vector<RHI::Format> colorFormats{ RHI::Format::BGRA8_SRGB };
-
-    RHI::GraphicsPipelineDesc graphicsPipelineDesc{};
-    graphicsPipelineDesc.vertexShader   = mat->GetVertexShader();
-    graphicsPipelineDesc.fragmentShader = mat->GetFragmentShader();
-    graphicsPipelineDesc.layout         = descSetLayout;
-    graphicsPipelineDesc.colorFormats   = colorFormats;
-    graphicsPipelineDesc.depthFormat    = RHI::Format::D32_FLOAT_S8_UINT;
-    graphicsPipelineDesc.stencilFormat  = RHI::Format::D32_FLOAT_S8_UINT;
-
-    std::unique_ptr<RHI::IPipeline> pipeline = device->CreatePipeline(graphicsPipelineDesc);
     mat->SetPipeline(std::move(pipeline));
+    mat->SetDescriptorSetLayout(layout);
+    mat->SetUniformBufferSize(_desc.uniformBufferSize);
 
-    mat->SetDescriptorSetLayout(descSetLayout);
-    mat->SetUniformBufferSize(_uniformBufferSize);
-    return mat;
+    return mat.release();
 }
 
 MaterialInstance* Renderer::CreateMaterialInstance(Material& mat)
@@ -248,7 +259,7 @@ void Renderer::CreateFrameResources()
     }
 }
 
-RHI::Objet* Renderer::CreateContext(const RHI::ContextCreateInfo& info)
+Objet* Renderer::CreateContext(const ContextCreateInfo& info)
 {
     LOG(logTemp, LogRenderer, "Create Context...");
     if (info.mesh == nullptr || info.materialInstance == nullptr)
@@ -257,7 +268,7 @@ RHI::Objet* Renderer::CreateContext(const RHI::ContextCreateInfo& info)
         return nullptr;
     }
 
-    RHI::Objet* context = new RHI::Objet();
+    Objet* context = new Objet();
 
     context->materialInstance = info.materialInstance;
     context->meshRenderer     = info.mesh;
@@ -275,9 +286,12 @@ void Renderer::Finalize()
     {
         for (uint32_t i = 0; i < FRAMES_IN_FLIGHT; i++)
         {
+            RHI::DescriptorWrite write{};
+            write.buffer = context->materialInstance->GetFrameBuffers()[i].get();
 
-            context->descriptorSets.push_back(std::move(
-                device->CreateDescriptorSet(context->materialInstance->GetParentMaterial().GetDescriptorSetLayout(), descriptorPool.get(), context->materialInstance->GetFrameBuffers()[i].get())));
+            RHI::DescriptorWriteList desc{};
+            desc.writes.push_back(write);
+            context->descriptorSets.push_back(std::move(device->CreateDescriptorSet(context->materialInstance->GetParentMaterial().GetDescriptorSetLayout(), descriptorPool.get(), desc)));
         }
     }
 }
@@ -321,10 +335,10 @@ void Renderer::DrawFrame()
     currentFrame = (currentFrame + 1) % FRAMES_IN_FLIGHT;
 }
 
-void RHI::Objet::Record(RHI::ICommandBuffer* cmd, uint32_t frameIndex) const
+void Objet::Record(RHI::ICommandBuffer* cmd, uint32_t frameIndex) const
 {
-    IPipeline* pipeline = materialInstance->GetParentMaterial().GetPipeline();
-    Mesh*      mesh     = meshRenderer->GetMesh();
+    RHI::IPipeline* pipeline = materialInstance->GetParentMaterial().GetPipeline();
+    Mesh*           mesh     = meshRenderer->GetMesh();
 
     // TODO : use game object transform
     PushConstant pc{};
@@ -338,19 +352,19 @@ void RHI::Objet::Record(RHI::ICommandBuffer* cmd, uint32_t frameIndex) const
     cmd->DrawIndexed(mesh->GetIndexCount());
 }
 
-RHI::IDescriptorSetLayout* RHI::DescriptorLayoutCache::GetOrCreate(IDevice& _device, const DescriptorSetLayoutDesc& _descLayout)
+RHI::IDescriptorSetLayout* DescriptorLayoutCache::GetOrCreate(RHI::IDevice& _device, const RHI::DescriptorSetLayoutDesc& _descLayout)
 {
     auto it = layouts.find(_descLayout);
     if (it != layouts.end())
         return it->second.get();
 
-    std::unique_ptr<IDescriptorSetLayout> layout = _device.CreateDescriptorSetLayout(_descLayout);
-    IDescriptorSetLayout* raw = layout.get();
+    std::unique_ptr<RHI::IDescriptorSetLayout> layout = _device.CreateDescriptorSetLayout(_descLayout);
+    RHI::IDescriptorSetLayout*                 raw    = layout.get();
     layouts.emplace(_descLayout, std::move(layout));
     return raw;
 }
 
-void RHI::DescriptorLayoutCache::Clear()
+void DescriptorLayoutCache::Clear()
 {
     layouts.clear();
 }

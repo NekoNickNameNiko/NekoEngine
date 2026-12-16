@@ -24,7 +24,11 @@ RHI::UniformBufferVulkan::~UniformBufferVulkan()
 
 void RHI::UniformBufferVulkan::Update(const void* _data, size_t _size)
 {
-    dataSize = _size;
+    if (_size > dataSize)
+    {
+        LOG(logError, LogRHIUniformBufferVulkan, "Update size (", _size, ") exceeds buffer size (", dataSize, ")");
+        return;
+    }
     memcpy(mapped, _data, _size);
 }
 

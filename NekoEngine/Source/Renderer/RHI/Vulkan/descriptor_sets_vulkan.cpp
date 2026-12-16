@@ -14,7 +14,7 @@
 
 DEFINE_LOG_CATEGORY(LogRHIDescriptorSetVulkan)
 
-RHI::DescriptorSetVulkan::DescriptorSetVulkan(DeviceVulkan& _device, IDescriptorSetLayout* _layout, IDescriptorPool* _pool, IUniformBuffer* _uniformBuffer) : device(_device)
+RHI::DescriptorSetVulkan::DescriptorSetVulkan(DeviceVulkan& _device, IDescriptorSetLayout* _layout, IDescriptorPool* _pool, const DescriptorWriteList& _descriptorWriteList) : device(_device)
 {
     LOG(logTemp, LogRHIDescriptorSetVulkan, "Create descriptor sets !");
     VkDescriptorSetLayout layoutHandle = *Helper::As<DescriptorSetLayoutVulkan>(_layout)->GetHandle();
@@ -27,19 +27,52 @@ RHI::DescriptorSetVulkan::DescriptorSetVulkan(DeviceVulkan& _device, IDescriptor
 
     vkAllocateDescriptorSets(device.GetHandle(), &allocInfo, &descriptorSet);
 
-    VkDescriptorBufferInfo bufferInfo{};
-    bufferInfo.buffer = Helper::As<UniformBufferVulkan>(_uniformBuffer)->GetHandle();
-    bufferInfo.offset = 0;
-    bufferInfo.range  = Helper::As<UniformBufferVulkan>(_uniformBuffer)->GetSize();
+    const size_t n = _descriptorWriteList.writes.size();
 
-    VkWriteDescriptorSet descriptorWrite{};
-    descriptorWrite.sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-    descriptorWrite.dstSet          = descriptorSet;
-    descriptorWrite.dstBinding      = 0;
-    descriptorWrite.dstArrayElement = 0;
-    descriptorWrite.descriptorType  = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-    descriptorWrite.descriptorCount = 1;
-    descriptorWrite.pBufferInfo     = &bufferInfo;
+    std::vector<VkDescriptorBufferInfo> bufferInfos(n);
+    std::vector<VkWriteDescriptorSet>   descriptorWrites(n);
 
-    vkUpdateDescriptorSets(device.GetHandle(), 1, &descriptorWrite, 0, nullptr);
+    for (size_t i = 0; i < n; ++i)
+    {
+        DescriptorWrite      writeDesc = _descriptorWriteList.writes[i];
+        UniformBufferVulkan* buffer    = Helper::As<UniformBufferVulkan>(writeDesc.buffer);
+
+        if (!buffer)
+        {
+            LOG(logError, LogRHIDescriptorSetVulkan, "DescriptorWrite has null buffer at index ", i);
+            return;
+        }
+
+        const uint64_t size  = buffer->GetSize();
+        const uint64_t start = writeDesc.bufferOffset;
+
+        if (start > size)
+        {
+            LOG(logError, LogRHIDescriptorSetVulkan, "Binding outside of the size at index", i);
+            return;
+        }
+
+        const uint64_t remaining = size - start;
+        const uint64_t rng       = writeDesc.range ? writeDesc.range : remaining;
+
+        if (rng > remaining)
+        {
+            LOG(logError, LogRHIDescriptorSetVulkan, "Buffer size ;", size, " bigger than max size at index", i);
+            return;
+        }
+
+        bufferInfos[i].buffer = buffer->GetHandle();
+        bufferInfos[i].offset = writeDesc.bufferOffset;
+        bufferInfos[i].range  = writeDesc.range ? writeDesc.range : (buffer->GetSize() - writeDesc.bufferOffset);
+
+        descriptorWrites[i].sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+        descriptorWrites[i].dstSet          = descriptorSet;
+        descriptorWrites[i].dstBinding      = writeDesc.binding;
+        descriptorWrites[i].dstArrayElement = writeDesc.arrayElement;
+        descriptorWrites[i].descriptorType  = Helper::ToVK(writeDesc.type);
+        descriptorWrites[i].descriptorCount = writeDesc.descriptorCount;
+        descriptorWrites[i].pBufferInfo     = &bufferInfos[i];
+    }
+
+    vkUpdateDescriptorSets(device.GetHandle(), static_cast<uint32_t>(descriptorWrites.size()), descriptorWrites.data(), 0, nullptr);
 }

@@ -29,7 +29,7 @@ namespace RHI
 
             VkBuffer_T* GetHandle();
 
-            size_t GetSize()
+            size_t GetSize() const
             {
                 return dataSize;
             }

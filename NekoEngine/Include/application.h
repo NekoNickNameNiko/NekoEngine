@@ -28,17 +28,7 @@ class Application
         std::unique_ptr<Window::IWindow> window;
         Renderer                         renderer;
 
-        // Feature
-        // Resize
-        bool framebufferResized = false;
-
         void InitWindow();
-
-        static void framebufferResizeCallback(void* window, int width, int height)
-        {
-            Application* app        = static_cast<Application*>(SDL_GetWindowData((SDL_Window*)window, "app"));
-            app->framebufferResized = true;
-        }
 
         void MainLoop();
 

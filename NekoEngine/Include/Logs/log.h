@@ -137,6 +137,11 @@ namespace Logger
                 return instance;
             }
 
+            static void Init()
+            {
+                (void)GetInstance();
+            }
+
             LogBuffer()
             {
                 // Set up signal handlers for critical signals to ensure we can log crashes before the program terminates. This is a last-resort mechanism to capture critical errors that cause

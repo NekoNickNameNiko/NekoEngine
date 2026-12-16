@@ -32,11 +32,10 @@ struct UniformBufferObject
 static constexpr uint32_t kMaxPushSize = 128; // 128 byte is the smallest size every api can use
 
 // TODO : Extend to index only, other in storage buffer
-struct ALIGN16 PushConstant
+struct PushConstant
 {
-        Matrix4  model;
-        uint32_t materialId;
-        uint32_t _pad[3];
+        ALIGN16 Matrix4  model;
+        ALIGN16 uint32_t materialId;
 };
 
 namespace RHI
@@ -88,9 +87,7 @@ namespace RHI
         SampledImage
     };
 
-    // Note: uintptr_t: Unsigned integer type guaranteed to be large enough to safely store and restore a pointer address (<stdint.h> / <cstdint>).
-
-    enum class ShaderStage : uintptr_t
+    enum class ShaderStage : uint32_t
     {
         Vertex   = 1 << 0,
         Fragment = 1 << 1,
@@ -101,22 +98,22 @@ namespace RHI
 
     inline constexpr ShaderStage operator|(ShaderStage _l, ShaderStage _r)
     {
-        return static_cast<ShaderStage>(static_cast<uintptr_t>(_l) | static_cast<uintptr_t>(_r));
+        return static_cast<ShaderStage>(static_cast<uint32_t>(_l) | static_cast<uint32_t>(_r));
     }
 
     inline constexpr ShaderStage operator^(ShaderStage _l, ShaderStage _r)
     {
-        return static_cast<ShaderStage>(static_cast<uintptr_t>(_l) ^ static_cast<uintptr_t>(_r));
+        return static_cast<ShaderStage>(static_cast<uint32_t>(_l) ^ static_cast<uint32_t>(_r));
     }
 
     inline constexpr ShaderStage operator&(ShaderStage _l, ShaderStage _r)
     {
-        return static_cast<ShaderStage>(static_cast<uintptr_t>(_l) & static_cast<uintptr_t>(_r));
+        return static_cast<ShaderStage>(static_cast<uint32_t>(_l) & static_cast<uint32_t>(_r));
     }
 
     inline constexpr ShaderStage operator~(ShaderStage _shader)
     {
-        return static_cast<ShaderStage>(~static_cast<uintptr_t>(_shader));
+        return static_cast<ShaderStage>(~static_cast<uint32_t>(_shader));
     }
 
     inline ShaderStage& operator|=(ShaderStage& _l, ShaderStage _r)
@@ -139,10 +136,10 @@ namespace RHI
 
     constexpr bool HasFlag(ShaderStage _v, ShaderStage _f)
     {
-        return (uintptr_t(_v) & uintptr_t(_f)) != 0;
+        return (uint32_t(_v) & uint32_t(_f)) != 0;
     }
 
-    enum class BufferUsage : uintptr_t
+    enum class BufferUsage : uint32_t
     {
         Undefined = 0,
         Vertex    = 1 << 0,
@@ -153,12 +150,12 @@ namespace RHI
 
     constexpr bool HasFlag(BufferUsage _v, BufferUsage _f)
     {
-        return (uintptr_t(_v) & uintptr_t(_f)) != 0;
+        return (uint32_t(_v) & uint32_t(_f)) != 0;
     }
 
     struct BufferDesc
     {
-            BufferUsage  type = BufferUsage::Undefined;
+            BufferUsage type = BufferUsage::Undefined;
             const void* data = nullptr;
             uint32_t    size = 0;
     };
@@ -204,6 +201,22 @@ namespace RHI
         Present
     };
 
+    struct DescriptorWrite
+    {
+            class IUniformBuffer* buffer          = nullptr;
+            DescriptorType        type            = RHI::DescriptorType::UniformBuffer;
+            uint64_t              bufferOffset    = 0;
+            uint64_t              range           = 0;
+            uint32_t              binding         = 0;
+            uint32_t              arrayElement    = 0;
+            uint32_t              descriptorCount = 1;
+    };
+
+    struct DescriptorWriteList
+    {
+            std::vector<DescriptorWrite> writes;
+    };
+
     struct DescriptorBinding
     {
             uint32_t       binding = 0;
@@ -213,7 +226,7 @@ namespace RHI
 
             bool operator==(const DescriptorBinding& _other) const
             {
-                return binding == _other.binding || type == _other.type || count == _other.count || stages == _other.stages;
+                return binding == _other.binding && type == _other.type && count == _other.count && stages == _other.stages;
             }
 
             bool operator!=(const DescriptorBinding& _other) const

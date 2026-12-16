@@ -151,9 +151,9 @@ std::unique_ptr<IDescriptorPool> RHI::DeviceVulkan::CreateDescriptorPool(uint32_
     return std::make_unique<DescriptorPoolVulkan>(*this, _maxSets);
 }
 
-std::unique_ptr<IDescriptorSet> RHI::DeviceVulkan::CreateDescriptorSet(IDescriptorSetLayout* _layout, IDescriptorPool* _pool, IUniformBuffer* _uniformBuffer)
+std::unique_ptr<IDescriptorSet> RHI::DeviceVulkan::CreateDescriptorSet(IDescriptorSetLayout* _layout, IDescriptorPool* _pool, const DescriptorWriteList& _descriptorWriteList)
 {
-    return std::make_unique<DescriptorSetVulkan>(*this, _layout, _pool, _uniformBuffer);
+    return std::make_unique<DescriptorSetVulkan>(*this, _layout, _pool, _descriptorWriteList);
 }
 
 std::unique_ptr<IDescriptorSetLayout> RHI::DeviceVulkan::CreateDescriptorSetLayout(const DescriptorSetLayoutDesc& _desc)

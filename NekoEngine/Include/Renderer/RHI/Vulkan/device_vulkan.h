@@ -41,7 +41,7 @@ namespace RHI
             std::unique_ptr<IFence>               CreateFence(bool _signaled) override;
             std::unique_ptr<IPipeline>            CreatePipeline(const struct GraphicsPipelineDesc& _graphicsPipelineDesc) override;
             std::unique_ptr<IDescriptorPool>      CreateDescriptorPool(uint32_t _maxSets) override;
-            std::unique_ptr<IDescriptorSet>       CreateDescriptorSet(IDescriptorSetLayout* _layout, IDescriptorPool* _pool, IUniformBuffer* _uniformBuffer) override;
+            std::unique_ptr<IDescriptorSet>       CreateDescriptorSet(IDescriptorSetLayout* _layout, IDescriptorPool* _pool, const struct DescriptorWriteList& _descriptorWriteList) override;
             std::unique_ptr<IDescriptorSetLayout> CreateDescriptorSetLayout(const DescriptorSetLayoutDesc& _desc) override;
             std::unique_ptr<IBuffer>              CreateBuffer(ICommandPool* _commandPool, BufferDesc& _bufferDesc) override;
             std::unique_ptr<IUniformBuffer>       CreateUniformBuffer(const void* _data, size_t _size) override;

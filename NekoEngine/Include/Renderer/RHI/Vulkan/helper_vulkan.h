@@ -103,8 +103,8 @@ namespace RHI
 
         inline VkShaderStageFlags ToVK(ShaderStage s)
         {
-            uintptr_t v = static_cast<uintptr_t>(s);
-            if (v == static_cast<uintptr_t>(ShaderStage::All))
+            uint32_t v = static_cast<uint32_t>(s);
+            if (v == static_cast<uint32_t>(ShaderStage::All))
                 return VK_SHADER_STAGE_ALL;
 
             VkShaderStageFlags out = 0;
@@ -137,7 +137,7 @@ namespace RHI
         inline VkBufferUsageFlags ToVK(BufferUsage b)
         {
             VkBufferUsageFlags out = 0;
-            uintptr_t          u   = static_cast<uintptr_t>(b);
+            uint32_t          u   = static_cast<uint32_t>(b);
 
             if (HasFlag(b, RHI::BufferUsage::Uniform))
                 out |= VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT;
