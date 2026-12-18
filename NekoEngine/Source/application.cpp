@@ -33,7 +33,7 @@ void Application::InitWindow()
     windowDesc.width_centered  = true;
     windowDesc.height          = HEIGHT;
     windowDesc.width           = WIDTH;
-    windowDesc.context         = RHI::RHI_API::Vulkan;
+    windowDesc.context         = RHI::RHI_API::NK_VULKAN;
     windowDesc.params          = { .windowFlags = Window::WindowFlags::Vulkan | Window::WindowFlags::Shown | Window::WindowFlags::Resizable };
 
     window = Window::CreateNekoWindow(windowDesc);
@@ -41,9 +41,10 @@ void Application::InitWindow()
 
 void Application::MainLoop()
 {
+    using namespace Math;
     // test
     LOG(logTemp, LogApplication, "Start Main loop");
-    const std::vector<Vertex> vertices = {
+    const std::vector<RHI::Vertex> vertices = {
         { { -0.5f, -0.5f }, { 1.0f, 0.0f, 0.0f } },
         { { 0.5f, -0.5f },  { 0.0f, 1.0f, 0.0f } },
         { { 0.5f, 0.5f },   { 0.0f, 0.0f, 1.0f } },
@@ -52,7 +53,7 @@ void Application::MainLoop()
 
     const std::vector<uint16_t> indices = { 0, 1, 2, 2, 3, 0 };
 
-    renderer.Init(window.get(), RHI::RHI_API::Vulkan);
+    renderer.Init(window.get(), RHI::RHI_API::NK_VULKAN);
 
     // Init all resources
     Mesh* mesh = renderer.CreateMesh(vertices, indices);
@@ -60,8 +61,8 @@ void Application::MainLoop()
     RHI::DescriptorBinding binding{};
     binding.binding = 0;
     binding.count   = 1;
-    binding.type    = RHI::DescriptorType::UniformBuffer;
-    binding.stages  = RHI::ShaderStage::Vertex;
+    binding.type    = RHI::DescriptorType::NK_UNIFORM_BUFFER;
+    binding.stages  = RHI::ShaderStage::NK_VERTEX;
 
     MaterialDesc matDesc{};
     matDesc.vertPath = "Assets/Shaders/default.vert.spv";

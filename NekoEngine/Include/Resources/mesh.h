@@ -11,19 +11,19 @@ namespace RHI
 
 class Mesh
 {
-        std::vector<Vertex>   vertex;
+        std::vector<RHI::Vertex>   vertex;
         std::vector<uint16_t> indices;
 
         std::unique_ptr<RHI::IBuffer> vertexBuffer = nullptr;
         std::unique_ptr<RHI::IBuffer> indexBuffer  = nullptr;
 
-        RHI::IndexType indexType = RHI::IndexType::U16; // Default value
+        RHI::IndexType indexType = RHI::IndexType::NK_U16; // Default value
     public:
 
         Mesh()  = default;
         ~Mesh();
 
-        void SetVertex(const std::vector<Vertex>& _vertices)
+        void SetVertex(const std::vector<RHI::Vertex>& _vertices)
         {
             vertex = _vertices;
         }
@@ -63,7 +63,7 @@ class Mesh
             return static_cast<uint32_t>(indices.size());
         }
 
-        const std::vector<Vertex>& GetVertices() const
+        const std::vector<RHI::Vertex>& GetVertices() const
         {
             return vertex;
         }

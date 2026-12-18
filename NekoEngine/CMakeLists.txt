@@ -1,11 +1,11 @@
 # ---------------------------------------------------------------------------
 # Sources
 # ---------------------------------------------------------------------------
-file(GLOB_RECURSE NEKO_ENGINE_SOURCES CONFIGURE_DEPENDS
+file(GLOB_RECURSE NK_ENGINE_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/*.cpp"
 )
 
-file(GLOB_RECURSE NEKO_ENGINE_HEADERS CONFIGURE_DEPENDS
+file(GLOB_RECURSE NK_ENGINE_HEADERS CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/Include/*.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/Include/*.inl"
 )
@@ -14,8 +14,8 @@ file(GLOB_RECURSE NEKO_ENGINE_HEADERS CONFIGURE_DEPENDS
 # Engine shared library
 # ---------------------------------------------------------------------------
 add_library(NekoEngine SHARED
-    ${NEKO_ENGINE_SOURCES}
-    ${NEKO_ENGINE_HEADERS}
+    ${NK_ENGINE_SOURCES}
+    ${NK_ENGINE_HEADERS}
 )
 
 target_include_directories(NekoEngine
@@ -58,7 +58,7 @@ endif()
 message(STATUS "GLSL Validator: ${GLSL_VALIDATOR}")
 
 set(SHADER_SRC_DIR "${CMAKE_SOURCE_DIR}/Assets/Shaders")
-set(SHADER_OUT_DIR "${NEKO_BIN_OUTPUT_DIR}/Assets/Shaders")
+set(SHADER_OUT_DIR "${NK_BIN_OUTPUT_DIR}/Assets/Shaders")
 
 file(GLOB_RECURSE GLSL_SOURCE_FILES CONFIGURE_DEPENDS
     "${SHADER_SRC_DIR}/*.vert"
@@ -97,7 +97,7 @@ add_custom_target(Shaders DEPENDS ${SPIRV_BINARY_FILES})
 add_custom_target(copy_assets
     COMMAND "${CMAKE_COMMAND}" -E copy_directory
             "${CMAKE_SOURCE_DIR}/Assets"
-            "${NEKO_BIN_OUTPUT_DIR}/Assets"
+            "${NK_BIN_OUTPUT_DIR}/Assets"
     COMMENT "Copying assets"
 )
 

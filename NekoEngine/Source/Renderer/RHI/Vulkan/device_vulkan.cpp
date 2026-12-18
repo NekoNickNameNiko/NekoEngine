@@ -121,9 +121,9 @@ Result RHI::DeviceVulkan::Submit(ICommandBuffer* _cmdBuffer, ISwapchain* _swapch
     if (vkQueueSubmit(graphicsQueueHandle, 1, &submitInfo, Helper::As<FenceVulkan>(_fence)->GetVulkanFenceHandle()) != VK_SUCCESS)
     {
         LOG(logError, LogRHIDeviceVulkan, "failed to submit draw command buffer!");
-        return Result::Error;
+        return Result::NK_ERROR;
     }
-    return Result::Success;
+    return Result::NK_SUCCESS;
 }
 
 std::unique_ptr<ISwapchain> RHI::DeviceVulkan::CreateSwapchain()

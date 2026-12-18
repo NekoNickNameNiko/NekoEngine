@@ -8,124 +8,174 @@ namespace RHI
 {
     namespace Helper
     {
-        inline VkFormat ToVK(Format format)
+        inline VkFormat ToVK(Format _format)
         {
-            switch (format)
+            switch (_format)
             {
-                case Format::Undefined:
+                case Format::NK_UNDEFINED:
                     return VK_FORMAT_UNDEFINED;
-                case Format::RGBA8_UNORM:
+                case Format::NK_RGBA8_UNORM:
                     return VK_FORMAT_R8G8B8A8_UNORM;
-                case Format::RGBA8_SRGB:
+                case Format::NK_RGBA8_SRGB:
                     return VK_FORMAT_R8G8B8A8_SRGB;
-                case Format::BGRA8_UNORM:
+                case Format::NK_BGRA8_UNORM:
                     return VK_FORMAT_B8G8R8A8_UNORM;
-                case Format::BGRA8_SRGB:
+                case Format::NK_BGRA8_SRGB:
                     return VK_FORMAT_B8G8R8A8_SRGB;
-                case Format::RGBA16_FLOAT:
+                case Format::NK_RGBA16_FLOAT:
                     return VK_FORMAT_R16G16B16A16_SFLOAT;
-                case Format::RGBA32_FLOAT:
+                case Format::NK_RGBA32_FLOAT:
                     return VK_FORMAT_R32G32B32A32_SFLOAT;
-                case Format::R8_UNORM:
+                case Format::NK_R8_UNORM:
                     return VK_FORMAT_R8_UNORM;
-                case Format::RG8_UNORM:
+                case Format::NK_RG8_UNORM:
                     return VK_FORMAT_R8G8_UNORM;
-                case Format::R16_FLOAT:
+                case Format::NK_R16_FLOAT:
                     return VK_FORMAT_R16_SFLOAT;
-                case Format::R32_FLOAT:
+                case Format::NK_R32_FLOAT:
                     return VK_FORMAT_R32_SFLOAT;
-                case Format::D32_FLOAT:
+                case Format::NK_D32_FLOAT:
                     return VK_FORMAT_D32_SFLOAT;
-                case Format::D24_UNORM_S8_UINT:
+                case Format::NK_D24_UNORM_S8_UINT:
                     return VK_FORMAT_D24_UNORM_S8_UINT;
-                case Format::D32_FLOAT_S8_UINT:
+                case Format::NK_D32_FLOAT_S8_UINT:
                     return VK_FORMAT_D32_SFLOAT_S8_UINT;
             }
             assert(false && "Unknown Format");
             return VK_FORMAT_UNDEFINED;
         }
 
-        inline Format FromVK(VkFormat format)
+        inline VkFormat ToVK(VertexFormat _format)
         {
-            switch (format)
+            switch (_format)
             {
-                case VK_FORMAT_UNDEFINED:
-                    return Format::Undefined;
-                case VK_FORMAT_R8G8B8A8_UNORM:
-                    return Format::RGBA8_UNORM;
-                case VK_FORMAT_R8G8B8A8_SRGB:
-                    return Format::RGBA8_SRGB;
-                case VK_FORMAT_B8G8R8A8_UNORM:
-                    return Format::BGRA8_UNORM;
-                case VK_FORMAT_B8G8R8A8_SRGB:
-                    return Format::BGRA8_SRGB;
-                case VK_FORMAT_R16G16B16A16_SFLOAT:
-                    return Format::RGBA16_FLOAT;
-                case VK_FORMAT_R32G32B32A32_SFLOAT:
-                    return Format::RGBA32_FLOAT;
-                case VK_FORMAT_R8_UNORM:
-                    return Format::R8_UNORM;
-                case VK_FORMAT_R8G8_UNORM:
-                    return Format::RG8_UNORM;
-                case VK_FORMAT_R16_SFLOAT:
-                    return Format::R16_FLOAT;
-                case VK_FORMAT_R32_SFLOAT:
-                    return Format::R32_FLOAT;
-                case VK_FORMAT_D32_SFLOAT:
-                    return Format::D32_FLOAT;
-                case VK_FORMAT_D24_UNORM_S8_UINT:
-                    return Format::D24_UNORM_S8_UINT;
-                case VK_FORMAT_D32_SFLOAT_S8_UINT:
-                    return Format::D32_FLOAT_S8_UINT;
+                case VertexFormat::NK_FLOAT:
+                    return VK_FORMAT_R32_SFLOAT;
+                case VertexFormat::NK_FLOAT2:
+                    return VK_FORMAT_R32G32_SFLOAT;
+                case VertexFormat::NK_FLOAT3:
+                    return VK_FORMAT_R32G32B32_SFLOAT;
+                case VertexFormat::NK_FLOAT4:
+                    return VK_FORMAT_R32G32B32A32_SFLOAT;
+                case VertexFormat::NK_INT:
+                    return VK_FORMAT_R32_SINT;
+                case VertexFormat::NK_INT2:
+                    return VK_FORMAT_R32G32_SINT;
+                case VertexFormat::NK_UBYTE4NORM:
+                    return VK_FORMAT_R8G8B8A8_UNORM;
             }
-            assert(false && "Unknown Format");
-            return Format::Undefined;
+            return VK_FORMAT_UNDEFINED;
         }
 
-        inline VkDescriptorType ToVK(DescriptorType t)
+        inline VkVertexInputRate ToVK(VertexInputRate _format)
         {
-            switch (t)
+            switch (_format)
             {
-                case DescriptorType::UniformBuffer:
+                case VertexInputRate::NK_PER_INSTANCE:
+                    return VK_VERTEX_INPUT_RATE_INSTANCE;
+                case VertexInputRate::NK_PER_VERTEX:
+                    return VK_VERTEX_INPUT_RATE_VERTEX;
+            }
+            assert(false && "Unknown Format");
+            return VK_VERTEX_INPUT_RATE_MAX_ENUM;
+        }
+
+        inline VkPolygonMode ToVK(PolygoneMode _format)
+        {
+            switch (_format)
+            {
+                case PolygoneMode::NK_FILL:
+                    return VkPolygonMode::VK_POLYGON_MODE_FILL;
+                case PolygoneMode::NK_LINE:
+                    return VkPolygonMode::VK_POLYGON_MODE_LINE;
+                case PolygoneMode::NK_POINT:
+                    return VkPolygonMode::VK_POLYGON_MODE_POINT;
+            }
+            assert(false && "Unknown Format");
+            return VK_POLYGON_MODE_MAX_ENUM;
+        }
+
+        inline Format FromVK(VkFormat _format)
+        {
+            switch (_format)
+            {
+                case VK_FORMAT_UNDEFINED:
+                    return Format::NK_UNDEFINED;
+                case VK_FORMAT_R8G8B8A8_UNORM:
+                    return Format::NK_RGBA8_UNORM;
+                case VK_FORMAT_R8G8B8A8_SRGB:
+                    return Format::NK_RGBA8_SRGB;
+                case VK_FORMAT_B8G8R8A8_UNORM:
+                    return Format::NK_BGRA8_UNORM;
+                case VK_FORMAT_B8G8R8A8_SRGB:
+                    return Format::NK_BGRA8_SRGB;
+                case VK_FORMAT_R16G16B16A16_SFLOAT:
+                    return Format::NK_RGBA16_FLOAT;
+                case VK_FORMAT_R32G32B32A32_SFLOAT:
+                    return Format::NK_RGBA32_FLOAT;
+                case VK_FORMAT_R8_UNORM:
+                    return Format::NK_R8_UNORM;
+                case VK_FORMAT_R8G8_UNORM:
+                    return Format::NK_RG8_UNORM;
+                case VK_FORMAT_R16_SFLOAT:
+                    return Format::NK_R16_FLOAT;
+                case VK_FORMAT_R32_SFLOAT:
+                    return Format::NK_R32_FLOAT;
+                case VK_FORMAT_D32_SFLOAT:
+                    return Format::NK_D32_FLOAT;
+                case VK_FORMAT_D24_UNORM_S8_UINT:
+                    return Format::NK_D24_UNORM_S8_UINT;
+                case VK_FORMAT_D32_SFLOAT_S8_UINT:
+                    return Format::NK_D32_FLOAT_S8_UINT;
+            }
+            assert(false && "Unknown Format");
+            return Format::NK_UNDEFINED;
+        }
+
+        inline VkDescriptorType ToVK(DescriptorType _format)
+        {
+            switch (_format)
+            {
+                case DescriptorType::NK_UNIFORM_BUFFER:
                     return VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-                case DescriptorType::StorageBuffer:
+                case DescriptorType::NK_STORAGE_BUFFER:
                     return VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-                case DescriptorType::CombinedImageSampler:
+                case DescriptorType::NK_COMBINED_IMAGE_SAMPLER:
                     return VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-                case DescriptorType::Sampler:
+                case DescriptorType::NK_SAMPLER:
                     return VK_DESCRIPTOR_TYPE_SAMPLER;
-                case DescriptorType::SampledImage:
+                case DescriptorType::NK_SAMPLED_IMAGE:
                     return VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
             }
             assert(false);
             return VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
         }
 
-        inline VkShaderStageFlags ToVK(ShaderStage s)
+        inline VkShaderStageFlags ToVK(ShaderStage _format)
         {
-            uint32_t v = static_cast<uint32_t>(s);
-            if (v == static_cast<uint32_t>(ShaderStage::All))
+            uint32_t v = static_cast<uint32_t>(_format);
+            if (v == static_cast<uint32_t>(ShaderStage::NK_ALL))
                 return VK_SHADER_STAGE_ALL;
 
             VkShaderStageFlags out = 0;
-            if (HasFlag(s, RHI::ShaderStage::Vertex))
+            if (HasFlag(_format, RHI::ShaderStage::NK_VERTEX))
                 out |= VK_SHADER_STAGE_VERTEX_BIT;
-            if (HasFlag(s, RHI::ShaderStage::Fragment))
+            if (HasFlag(_format, RHI::ShaderStage::NK_FRAGMENT))
                 out |= VK_SHADER_STAGE_FRAGMENT_BIT;
-            if (HasFlag(s, RHI::ShaderStage::Compute))
+            if (HasFlag(_format, RHI::ShaderStage::NK_COMPUTE))
                 out |= VK_SHADER_STAGE_COMPUTE_BIT;
             return out;
         }
 
-        inline VkShaderStageFlagBits ToVKStageBit(ShaderStage s)
+        inline VkShaderStageFlagBits ToVKStageBit(ShaderStage _format)
         {
-            switch (s)
+            switch (_format)
             {
-                case ShaderStage::Vertex:
+                case ShaderStage::NK_VERTEX:
                     return VK_SHADER_STAGE_VERTEX_BIT;
-                case ShaderStage::Fragment:
+                case ShaderStage::NK_FRAGMENT:
                     return VK_SHADER_STAGE_FRAGMENT_BIT;
-                case ShaderStage::Compute:
+                case ShaderStage::NK_COMPUTE:
                     return VK_SHADER_STAGE_COMPUTE_BIT;
                 default:
                     break;
@@ -134,32 +184,32 @@ namespace RHI
             return VK_SHADER_STAGE_VERTEX_BIT;
         }
 
-        inline VkBufferUsageFlags ToVK(BufferUsage b)
+        inline VkBufferUsageFlags ToVK(BufferUsage _format)
         {
             VkBufferUsageFlags out = 0;
-            uint32_t          u   = static_cast<uint32_t>(b);
+            uint32_t           u   = static_cast<uint32_t>(_format);
 
-            if (HasFlag(b, RHI::BufferUsage::Uniform))
+            if (HasFlag(_format, RHI::BufferUsage::NK_UNIFORM))
                 out |= VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT;
-            if (HasFlag(b, RHI::BufferUsage::Storage))
+            if (HasFlag(_format, RHI::BufferUsage::NK_STORAGE))
                 out |= VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
-            if (HasFlag(b, RHI::BufferUsage::Index))
+            if (HasFlag(_format, RHI::BufferUsage::NK_INDEX))
                 out |= VK_BUFFER_USAGE_INDEX_BUFFER_BIT;
-            if (HasFlag(b, RHI::BufferUsage::Vertex))
+            if (HasFlag(_format, RHI::BufferUsage::NK_VERTEX))
                 out |= VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
 
             return out;
         }
 
-        inline VkImageLayout ToVkLayout(ResourceState s)
+        inline VkImageLayout ToVkLayout(ResourceState _format)
         {
-            switch (s)
+            switch (_format)
             {
-                case ResourceState::Undefined:
+                case ResourceState::NK_UNDEFINED:
                     return VK_IMAGE_LAYOUT_UNDEFINED;
-                case ResourceState::RenderTarget:
+                case ResourceState::NK_RENDER_TARGET:
                     return VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-                case ResourceState::Present:
+                case ResourceState::NK_PRESENT:
                     return VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
             }
             assert(false);

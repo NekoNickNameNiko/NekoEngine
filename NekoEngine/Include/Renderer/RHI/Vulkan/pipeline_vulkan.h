@@ -16,7 +16,7 @@ namespace RHI
     {
             VkPipeline_T*       graphicsPipeline = nullptr;
             VkPipelineLayout_T* pipelineLayout   = nullptr;
-            ShaderStage         shaderStages     = ShaderStage::None;
+            ShaderStage         shaderStages     = ShaderStage::NK_NONE;
             class DeviceVulkan& device;
 
         public:
@@ -27,12 +27,5 @@ namespace RHI
             ShaderStage GetShaderStages() const;
             VkPipeline_T*       GetGraphics() const;
             VkPipelineLayout_T* GetLayout() const;
-
-        private:
-
-            // TODO : Move to a separate file
-            VkVertexInputBindingDescription GetBindingDescription();
-
-            std::array<VkVertexInputAttributeDescription, 2> GetAttributeDescriptions();
     };
 } // namespace RHI

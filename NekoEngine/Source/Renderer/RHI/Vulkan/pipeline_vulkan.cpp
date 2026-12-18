@@ -40,21 +40,43 @@ RHI::PipelineVulkan::PipelineVulkan(DeviceVulkan& _device, const GraphicsPipelin
     fragmentStageInfo.pName  = fragmentShader->GetEntryPoint().c_str();
 
     LOG(logTemp, LogRHIPipelineVulkan, "Creating constant push for pipeline...");
-    VkPushConstantRange constantRange{ .stageFlags = Helper::ToVK(shaderStages), .offset = 0u, .size = kMaxPushSize};
+    VkPushConstantRange constantRange{ .stageFlags = Helper::ToVK(shaderStages), .offset = 0u, .size = kMaxPushSize };
 
     LOG(logTemp, LogRHIPipelineVulkan, "Creating graphics pipeline...");
     VkPipelineShaderStageCreateInfo shaderStages[] = { vertexStageInfo, fragmentStageInfo };
 
     // Vertex input
+    VertexLayout vertexDesc        = _graphDesc.vertexLayout;
+    size_t       vertexBindingSize = vertexDesc.bindings.size();
+
+    std::vector<VkVertexInputBindingDescription>   bindingDescriptions(vertexBindingSize);
+
+    for (size_t i = 0; i < vertexBindingSize; ++i)
+    {
+        VertexBinding binding            = vertexDesc.bindings[i];
+        bindingDescriptions[i].binding   = binding.binding;
+        bindingDescriptions[i].stride    = binding.stride;
+        bindingDescriptions[i].inputRate = Helper::ToVK(binding.inputRate);
+    }
+
+    size_t vertexAttributeSize = vertexDesc.attributes.size();
+
+    std::vector<VkVertexInputAttributeDescription> attributeDescriptions(vertexAttributeSize);
+
+    for (size_t i = 0; i < vertexAttributeSize; ++i)
+    {
+        VertexAttribute attribute         = vertexDesc.attributes[i];
+        attributeDescriptions[i].binding  = attribute.binding;
+        attributeDescriptions[i].location = attribute.location;
+        attributeDescriptions[i].format   = Helper::ToVK(attribute.format);
+        attributeDescriptions[i].offset   = attribute.offset;
+    }
+
     VkPipelineVertexInputStateCreateInfo vertexInputInfo{};
-    vertexInputInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
-
-    auto bindingDescription    = GetBindingDescription();
-    auto attributeDescriptions = GetAttributeDescriptions();
-
-    vertexInputInfo.vertexBindingDescriptionCount   = 1;
+    vertexInputInfo.sType                           = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
+    vertexInputInfo.vertexBindingDescriptionCount   = static_cast<uint32_t>(bindingDescriptions.size());
     vertexInputInfo.vertexAttributeDescriptionCount = static_cast<uint32_t>(attributeDescriptions.size());
-    vertexInputInfo.pVertexBindingDescriptions      = &bindingDescription;
+    vertexInputInfo.pVertexBindingDescriptions      = bindingDescriptions.data();
     vertexInputInfo.pVertexAttributeDescriptions    = attributeDescriptions.data();
 
     // Input assembly
@@ -209,32 +231,4 @@ VkPipeline_T* RHI::PipelineVulkan::GetGraphics() const
 VkPipelineLayout_T* RHI::PipelineVulkan::GetLayout() const
 {
     return pipelineLayout;
-}
-
-VkVertexInputBindingDescription RHI::PipelineVulkan::GetBindingDescription()
-{
-    VkVertexInputBindingDescription bindingDescription{};
-    bindingDescription.binding   = 0;
-    bindingDescription.stride    = sizeof(Vertex);
-    bindingDescription.inputRate = VK_VERTEX_INPUT_RATE_VERTEX;
-
-    return bindingDescription;
-}
-
-std::array<VkVertexInputAttributeDescription, 2> RHI::PipelineVulkan::GetAttributeDescriptions()
-{
-    std::array<VkVertexInputAttributeDescription, 2> attributeDescriptions{};
-    // Pos 1
-    attributeDescriptions[0].binding  = 0;
-    attributeDescriptions[0].location = 0;
-    attributeDescriptions[0].format   = VK_FORMAT_R32G32_SFLOAT;
-    attributeDescriptions[0].offset   = offsetof(Vertex, pos);
-
-    // Pos 2
-    attributeDescriptions[1].binding  = 0;
-    attributeDescriptions[1].location = 1;
-    attributeDescriptions[1].format   = VK_FORMAT_R32G32B32_SFLOAT;
-    attributeDescriptions[1].offset   = offsetof(Vertex, color);
-
-    return attributeDescriptions;
 }

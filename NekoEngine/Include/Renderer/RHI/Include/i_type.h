@@ -1,9 +1,21 @@
+
 #pragma once
 
-#include <matrix4.h>
+// =============================================================================
+// Includes
+// =============================================================================
+
+#include <cstdint>
+#include <cstddef>
+#include <string>
 #include <vector>
 
-using namespace Math;
+#include <matrix4.h>
+
+// =============================================================================
+// Alignment
+// =============================================================================
+
 #define FORCE_ALIGNED_TYPES
 
 #ifdef FORCE_ALIGNED_TYPES
@@ -16,163 +28,59 @@ using namespace Math;
 #define ALIGN4
 #endif
 
-struct Vertex
-{
-        Vector2 pos;
-        Vector3 color;
-};
+// =============================================================================
+// Global GPU Structures
+// =============================================================================
 
 struct UniformBufferObject
 {
-        ALIGN16 Matrix4 model;
-        ALIGN16 Matrix4 view;
-        ALIGN16 Matrix4 proj;
+        ALIGN16 Math::Matrix4 model;
+        ALIGN16 Math::Matrix4 view;
+        ALIGN16 Math::Matrix4 proj;
 };
 
-static constexpr uint32_t kMaxPushSize = 128; // 128 byte is the smallest size every api can use
+static constexpr uint32_t kMaxPushSize = 128;
 
-// TODO : Extend to index only, other in storage buffer
+// TODO: Extend to index only, other data in storage buffer.
 struct PushConstant
 {
-        ALIGN16 Matrix4  model;
-        ALIGN16 uint32_t materialId;
+        ALIGN16 Math::Matrix4 model;
+        ALIGN16 uint32_t      materialId;
 };
+
+// =============================================================================
+// Rendering Hardware Interface
+// =============================================================================
 
 namespace RHI
 {
+
+    // =============================================================================
+    // Result & API
+    // =============================================================================
+
     enum class Result
     {
-        Success,
-        NeedResize,
-        Minimized,
-        Error
+        NK_SUCCESS,
+        NK_NEED_RESIZE,
+        NK_MINIMIZED,
+        NK_ERROR
     };
 
     enum class RHI_API
     {
-        Vulkan,
-        None
+        NK_VULKAN,
+        NK_NONE
     };
 
-    enum class Format
+    // =============================================================================
+    // Basic Types
+    // =============================================================================
+
+    struct Vertex
     {
-        Undefined,
-
-        // color 8 bits
-        RGBA8_UNORM,
-        RGBA8_SRGB,
-        BGRA8_UNORM,
-        BGRA8_SRGB,
-
-        // HDR / data
-        RGBA16_FLOAT,
-        RGBA32_FLOAT,
-        R8_UNORM,
-        RG8_UNORM,
-        R16_FLOAT,
-        R32_FLOAT,
-
-        // depth
-        D32_FLOAT,
-        D24_UNORM_S8_UINT,
-        D32_FLOAT_S8_UINT
-    };
-
-    enum class DescriptorType
-    {
-        UniformBuffer,
-        StorageBuffer,
-        CombinedImageSampler,
-        Sampler,
-        SampledImage
-    };
-
-    enum class ShaderStage : uint32_t
-    {
-        Vertex   = 1 << 0,
-        Fragment = 1 << 1,
-        Compute  = 1 << 2,
-        All      = 0xFFFFFFFF,
-        None     = 0
-    };
-
-    inline constexpr ShaderStage operator|(ShaderStage _l, ShaderStage _r)
-    {
-        return static_cast<ShaderStage>(static_cast<uint32_t>(_l) | static_cast<uint32_t>(_r));
-    }
-
-    inline constexpr ShaderStage operator^(ShaderStage _l, ShaderStage _r)
-    {
-        return static_cast<ShaderStage>(static_cast<uint32_t>(_l) ^ static_cast<uint32_t>(_r));
-    }
-
-    inline constexpr ShaderStage operator&(ShaderStage _l, ShaderStage _r)
-    {
-        return static_cast<ShaderStage>(static_cast<uint32_t>(_l) & static_cast<uint32_t>(_r));
-    }
-
-    inline constexpr ShaderStage operator~(ShaderStage _shader)
-    {
-        return static_cast<ShaderStage>(~static_cast<uint32_t>(_shader));
-    }
-
-    inline ShaderStage& operator|=(ShaderStage& _l, ShaderStage _r)
-    {
-        _l = _l | _r;
-        return _l;
-    }
-
-    inline ShaderStage& operator&=(ShaderStage& _l, ShaderStage _r)
-    {
-        _l = _l & _r;
-        return _l;
-    }
-
-    inline ShaderStage& operator^=(ShaderStage& _l, ShaderStage _r)
-    {
-        _l = _l ^ _r;
-        return _l;
-    }
-
-    constexpr bool HasFlag(ShaderStage _v, ShaderStage _f)
-    {
-        return (uint32_t(_v) & uint32_t(_f)) != 0;
-    }
-
-    enum class BufferUsage : uint32_t
-    {
-        Undefined = 0,
-        Vertex    = 1 << 0,
-        Index     = 1 << 1,
-        Uniform   = 1 << 2,
-        Storage   = 1 << 3
-    };
-
-    constexpr bool HasFlag(BufferUsage _v, BufferUsage _f)
-    {
-        return (uint32_t(_v) & uint32_t(_f)) != 0;
-    }
-
-    struct BufferDesc
-    {
-            BufferUsage type = BufferUsage::Undefined;
-            const void* data = nullptr;
-            uint32_t    size = 0;
-    };
-
-    enum class ShaderType
-    {
-        Vertex,
-        Fragment,
-        Undefined
-    };
-
-    struct ShaderDesc
-    {
-            std::string entryPoint = "main";
-            std::string shaderPath;
-            ShaderStage stage = ShaderStage::None;
-            ShaderType  type  = ShaderType::Undefined;
+            Math::Vector2 pos;
+            Math::Vector3 color;
     };
 
     struct Viewport
@@ -188,28 +96,275 @@ namespace RHI
             uint32_t width, height;
     };
 
+    // =============================================================================
+    // Enums - Rasterization
+    // =============================================================================
+
+    enum class PolygoneMode
+    {
+        NK_FILL,
+        NK_LINE,
+        NK_POINT
+    };
+
+    enum class CullMode
+    {
+        None,
+        NK_FRONT,
+        NK_BACK,
+        NK_FRONT_BACK
+    };
+
+    enum class FrontFace
+    {
+        NK_COUNTER_CLOCKWISE,
+        NK_CLOCKWISE
+    };
+
+    struct RasterizerDesc
+    {
+            bool         depthClamp              = false;
+            bool         rasterizerDiscard       = false;
+            PolygoneMode polygonMode             = PolygoneMode::NK_LINE;
+            float        lineWidth               = 1.f;
+            CullMode     cullMode                = CullMode::NK_FRONT;
+            FrontFace    frontFace               = FrontFace::NK_COUNTER_CLOCKWISE;
+            bool         depthBiasEnable         = false;
+            float        depthBiasConstantFactor = 0.f;
+            float        depthBiasClamp          = 0.f;
+            float        depthBiasSlopeFactor    = 0.f;
+    };
+
+    // =============================================================================
+    // Enums - Formats
+    // =============================================================================
+
+    enum class Format
+    {
+        NK_UNDEFINED,
+
+        // Color - 8 bits
+        NK_RGBA8_UNORM,
+        NK_RGBA8_SRGB,
+        NK_BGRA8_UNORM,
+        NK_BGRA8_SRGB,
+
+        // HDR / Data
+        NK_RGBA16_FLOAT,
+        NK_RGBA32_FLOAT,
+        NK_R8_UNORM,
+        NK_RG8_UNORM,
+        NK_R16_FLOAT,
+        NK_R32_FLOAT,
+
+        // Depth
+        NK_D32_FLOAT,
+        NK_D24_UNORM_S8_UINT,
+        NK_D32_FLOAT_S8_UINT
+    };
+
     enum class IndexType : int
     {
-        U16 = 0,
-        U32
+        NK_U16 = 0,
+        NK_U32
+    };
+
+    enum class VertexFormat
+    {
+        NK_FLOAT,  // R32
+        NK_FLOAT2, // R32G32
+        NK_FLOAT3, // R32G32B32
+        NK_FLOAT4, // R32G32B32A32
+        NK_INT,    // R32_SINT
+        NK_INT2,
+        NK_UBYTE4NORM // R8G8B8A8_UNORM
+    };
+
+    enum class VertexInputRate
+    {
+        NK_PER_VERTEX,
+        NK_PER_INSTANCE
+    };
+
+    // =============================================================================
+    // Enums - Resources
+    // =============================================================================
+
+    enum class BufferUsage : uint32_t
+    {
+        NK_UNDEFINED = 0,
+        NK_VERTEX    = 1 << 0,
+        NK_INDEX     = 1 << 1,
+        NK_UNIFORM   = 1 << 2,
+        NK_STORAGE   = 1 << 3
+    };
+
+    enum class DescriptorType
+    {
+        NK_UNIFORM_BUFFER,
+        NK_STORAGE_BUFFER,
+        NK_COMBINED_IMAGE_SAMPLER,
+        NK_SAMPLER,
+        NK_SAMPLED_IMAGE
     };
 
     enum class ResourceState
     {
-        Undefined,
-        RenderTarget,
-        Present
+        NK_UNDEFINED,
+        NK_RENDER_TARGET,
+        NK_PRESENT
     };
+
+    // =============================================================================
+    // Enums - Shaders
+    // =============================================================================
+
+    enum class ShaderStage : uint32_t
+    {
+        NK_VERTEX   = 1 << 0,
+        NK_FRAGMENT = 1 << 1,
+        NK_COMPUTE  = 1 << 2,
+        NK_ALL      = 0xFFFFFFFF,
+        NK_NONE     = 0
+    };
+
+    enum class ShaderType
+    {
+        NK_VERTEX,
+        NK_FRAGMENT,
+        NK_UNDEFINED
+    };
+
+    // =============================================================================
+    // Shader Stage Operators
+    // =============================================================================
+
+    inline constexpr ShaderStage operator|(ShaderStage lhs, ShaderStage rhs)
+    {
+        return static_cast<ShaderStage>(static_cast<uint32_t>(lhs) | static_cast<uint32_t>(rhs));
+    }
+
+    inline constexpr ShaderStage operator^(ShaderStage lhs, ShaderStage rhs)
+    {
+        return static_cast<ShaderStage>(static_cast<uint32_t>(lhs) ^ static_cast<uint32_t>(rhs));
+    }
+
+    inline constexpr ShaderStage operator&(ShaderStage lhs, ShaderStage rhs)
+    {
+        return static_cast<ShaderStage>(static_cast<uint32_t>(lhs) & static_cast<uint32_t>(rhs));
+    }
+
+    inline constexpr ShaderStage operator~(ShaderStage shader)
+    {
+        return static_cast<ShaderStage>(~static_cast<uint32_t>(shader));
+    }
+
+    inline ShaderStage& operator|=(ShaderStage& lhs, ShaderStage rhs)
+    {
+        return lhs = lhs | rhs;
+    }
+
+    inline ShaderStage& operator&=(ShaderStage& lhs, ShaderStage rhs)
+    {
+        return lhs = lhs & rhs;
+    }
+
+    inline ShaderStage& operator^=(ShaderStage& lhs, ShaderStage rhs)
+    {
+        return lhs = lhs ^ rhs;
+    }
+
+    constexpr bool HasFlag(ShaderStage value, ShaderStage flag)
+    {
+        return (uint32_t(value) & uint32_t(flag)) != 0;
+    }
+
+    // =============================================================================
+    // Buffer Usage Operators / Helpers
+    // =============================================================================
+
+    constexpr bool HasFlag(BufferUsage value, BufferUsage flag)
+    {
+        return (uint32_t(value) & uint32_t(flag)) != 0;
+    }
+
+    // =============================================================================
+    // Buffer Descriptions
+    // =============================================================================
+
+    struct BufferDesc
+    {
+            BufferUsage type = BufferUsage::NK_UNDEFINED;
+            const void* data = nullptr;
+            uint32_t    size = 0;
+    };
+
+    // =============================================================================
+    // Shader Descriptions
+    // =============================================================================
+
+    struct ShaderDesc
+    {
+            std::string entryPoint = "main";
+            std::string shaderPath;
+            ShaderStage stage = ShaderStage::NK_NONE;
+            ShaderType  type  = ShaderType::NK_UNDEFINED;
+    };
+
+    // =============================================================================
+    // Vertex Input
+    // =============================================================================
+
+    struct VertexBinding
+    {
+            uint32_t        binding   = 0;
+            uint32_t        stride    = 0;
+            VertexInputRate inputRate = VertexInputRate::NK_PER_VERTEX;
+    };
+
+    struct VertexAttribute
+    {
+            uint32_t     location = 0;
+            uint32_t     binding  = 0;
+            VertexFormat format   = VertexFormat::NK_FLOAT3;
+            uint32_t     offset   = 0;
+    };
+
+    struct VertexLayout
+    {
+            std::vector<VertexBinding>   bindings;
+            std::vector<VertexAttribute> attributes;
+    };
+
+    // Use it as default Vertex layout.
+    inline VertexLayout DefaultVertexLayout()
+    {
+        VertexLayout layout;
+
+        layout.bindings.push_back({ 0, sizeof(Vertex), VertexInputRate::NK_PER_VERTEX });
+
+        layout.attributes.push_back({ 0, 0, VertexFormat::NK_FLOAT2, offsetof(Vertex, pos) });
+
+        layout.attributes.push_back({ 1, 0, VertexFormat::NK_FLOAT3, offsetof(Vertex, color) });
+
+        return layout;
+    }
+
+    // =============================================================================
+    // Descriptor Sets
+    // =============================================================================
 
     struct DescriptorWrite
     {
-            class IUniformBuffer* buffer          = nullptr;
-            DescriptorType        type            = RHI::DescriptorType::UniformBuffer;
-            uint64_t              bufferOffset    = 0;
-            uint64_t              range           = 0;
-            uint32_t              binding         = 0;
-            uint32_t              arrayElement    = 0;
-            uint32_t              descriptorCount = 1;
+            class IUniformBuffer* buffer = nullptr;
+            DescriptorType        type   = DescriptorType::NK_UNIFORM_BUFFER;
+
+            uint64_t bufferOffset = 0;
+            uint64_t range        = 0;
+
+            uint32_t binding         = 0;
+            uint32_t arrayElement    = 0;
+            uint32_t descriptorCount = 1;
     };
 
     struct DescriptorWriteList
@@ -220,18 +375,18 @@ namespace RHI
     struct DescriptorBinding
     {
             uint32_t       binding = 0;
-            DescriptorType type    = DescriptorType::UniformBuffer;
+            DescriptorType type    = DescriptorType::NK_UNIFORM_BUFFER;
             uint32_t       count   = 1;
-            ShaderStage    stages  = ShaderStage::All;
+            ShaderStage    stages  = ShaderStage::NK_ALL;
 
-            bool operator==(const DescriptorBinding& _other) const
+            bool operator==(const DescriptorBinding& other) const
             {
-                return binding == _other.binding && type == _other.type && count == _other.count && stages == _other.stages;
+                return binding == other.binding && type == other.type && count == other.count && stages == other.stages;
             }
 
-            bool operator!=(const DescriptorBinding& _other) const
+            bool operator!=(const DescriptorBinding& other) const
             {
-                return binding != _other.binding || type != _other.type || count != _other.count || stages != _other.stages;
+                return !(*this == other);
             }
     };
 
@@ -239,49 +394,65 @@ namespace RHI
     {
             std::vector<DescriptorBinding> bindings;
 
-            bool operator==(const DescriptorSetLayoutDesc& _other) const
+            bool operator==(const DescriptorSetLayoutDesc& other) const
             {
-                if (bindings.size() != _other.bindings.size())
+                if (bindings.size() != other.bindings.size())
                     return false;
+
                 for (size_t i = 0; i < bindings.size(); ++i)
                 {
-                    if (bindings[i] != _other.bindings[i])
+                    if (bindings[i] != other.bindings[i])
                         return false;
                 }
+
                 return true;
-            };
+            }
     };
 
-    inline void HashCombine(size_t& seed, size_t v)
+    // =============================================================================
+    // Descriptor Set Layout Hashing
+    // =============================================================================
+
+    inline void HashCombine(size_t& seed, size_t value)
     {
-        seed ^= v + 0x9e3779b97f4a7c15ull + (seed << 6) + (seed >> 2);
+        seed ^= value + 0x9e3779b97f4a7c15ull + (seed << 6) + (seed >> 2);
     }
 
     struct DescriptorSetLayoutDescHash
     {
-            size_t operator()(const DescriptorSetLayoutDesc& d) const
+            size_t operator()(const DescriptorSetLayoutDesc& desc) const
             {
-                size_t h = 0;
-                for (const auto& b : d.bindings)
+                size_t hash = 0;
+
+                for (const auto& binding : desc.bindings)
                 {
-                    HashCombine(h, b.binding);
-                    HashCombine(h, static_cast<size_t>(b.type));
-                    HashCombine(h, b.count);
-                    HashCombine(h, static_cast<size_t>(b.stages));
+                    HashCombine(hash, binding.binding);
+                    HashCombine(hash, static_cast<size_t>(binding.type));
+                    HashCombine(hash, binding.count);
+                    HashCombine(hash, static_cast<size_t>(binding.stages));
                 }
-                return h;
+
+                return hash;
             }
     };
+
+    // =============================================================================
+    // Pipeline Descriptions
+    // =============================================================================
 
     struct GraphicsPipelineDesc
     {
             class IShader*              vertexShader;
             class IShader*              fragmentShader;
             class IDescriptorSetLayout* layout;
-            std::vector<Format>         colorFormats;
-            Format                      depthFormat   = Format::Undefined;
-            Format                      stencilFormat = Format::Undefined;
-            // VertexLayout vertexLayout;
-            // TODO : blend, depth test, cull mode, topologie...
+
+            std::vector<Format> colorFormats;
+
+            Format depthFormat   = Format::NK_UNDEFINED;
+            Format stencilFormat = Format::NK_UNDEFINED;
+
+            VertexLayout   vertexLayout;
+            RasterizerDesc rasterizerDesc;
     };
+
 } // namespace RHI

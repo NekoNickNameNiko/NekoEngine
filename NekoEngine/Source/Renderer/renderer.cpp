@@ -18,13 +18,13 @@ void Renderer::Init(Window::IWindow* _window, RHI::RHI_API api)
     window = _window;
     switch (api)
     {
-        case RHI::RHI_API::Vulkan:
+        case RHI::RHI_API::NK_VULKAN:
             {
                 LOG(logInfo, LogRenderer, "Initializing Vulkan Renderer...");
-                device = RHI::CreateDevice(RHI::RHI_API::Vulkan, window);
+                device = RHI::CreateDevice(RHI::RHI_API::NK_VULKAN, window);
             }
             break;
-        case RHI::RHI_API::None:
+        case RHI::RHI_API::NK_NONE:
             LOG(logFatal, LogRenderer, "No RHI API selected!");
             break;
         default:
@@ -45,7 +45,7 @@ void Renderer::WaitIdle()
 
 void Renderer::RecreateFrames()
 {
-    if (swapchain->Resize() == RHI::Result::Minimized)
+    if (swapchain->Resize() == RHI::Result::NK_MINIMIZED)
     {
         minimized = true;
         return;
@@ -95,7 +95,7 @@ void Renderer::RecordCommandBuffer(RHI::ICommandBuffer* commandBuffer)
 
     commandBuffer->Reset();
     commandBuffer->Begin();
-    commandBuffer->TransitionTexture(target, RHI::ResourceState::Undefined, RHI::ResourceState::RenderTarget);
+    commandBuffer->TransitionTexture(target, RHI::ResourceState::NK_UNDEFINED, RHI::ResourceState::NK_RENDER_TARGET);
 
     commandBuffer->BeginRendering(renderDesc); // TODO : create rendering desc
 
@@ -109,7 +109,7 @@ void Renderer::RecordCommandBuffer(RHI::ICommandBuffer* commandBuffer)
 
     commandBuffer->EndRendering();
 
-    commandBuffer->TransitionTexture(target, RHI::ResourceState::RenderTarget, RHI::ResourceState::Present);
+    commandBuffer->TransitionTexture(target, RHI::ResourceState::NK_RENDER_TARGET, RHI::ResourceState::NK_PRESENT);
     commandBuffer->End();
 }
 
@@ -145,13 +145,13 @@ Material* Renderer::CreateMaterial(const MaterialDesc& _desc)
 
     RHI::ShaderDesc vertDesc{};
     vertDesc.shaderPath = _desc.vertPath;
-    vertDesc.stage = RHI::ShaderStage::Vertex;
-    vertDesc.type = RHI::ShaderType::Vertex;
+    vertDesc.stage = RHI::ShaderStage::NK_VERTEX;
+    vertDesc.type = RHI::ShaderType::NK_VERTEX;
 
     RHI::ShaderDesc fragDesc{};
     fragDesc.shaderPath = _desc.fragPath;
-    fragDesc.stage = RHI::ShaderStage::Fragment;
-    fragDesc.type = RHI::ShaderType::Fragment;
+    fragDesc.stage = RHI::ShaderStage::NK_FRAGMENT;
+    fragDesc.type = RHI::ShaderType::NK_FRAGMENT;
 
     mat->SetVertexShader(device->CreateShader(vertDesc));
     mat->SetFragmentShader(device->CreateShader(fragDesc));
@@ -173,6 +173,8 @@ Material* Renderer::CreateMaterial(const MaterialDesc& _desc)
     pipeDesc.colorFormats = _desc.colorFormats;
     pipeDesc.depthFormat = _desc.depthFormat;
     pipeDesc.stencilFormat = _desc.stencilFormat;
+    pipeDesc.vertexLayout = RHI::DefaultVertexLayout(); // TODO : Edit it to the player
+    pipeDesc.rasterizerDesc = _desc.rasterizerDesc;
 
     std::unique_ptr<RHI::IPipeline> pipeline = device->CreatePipeline(pipeDesc);
     if (!pipeline)
@@ -202,7 +204,7 @@ MaterialInstance* Renderer::CreateMaterialInstance(Material& mat)
     return new MaterialInstance(mat, std::move(ubos));
 }
 
-Mesh* Renderer::CreateMesh(const std::vector<Vertex>& vertex, const std::vector<uint16_t>& index)
+Mesh* Renderer::CreateMesh(const std::vector<RHI::Vertex>& vertex, const std::vector<uint16_t>& index)
 {
     LOG(logTemp, LogRenderer, "Create Mesh...");
     Mesh* mesh = new Mesh();
@@ -212,13 +214,13 @@ Mesh* Renderer::CreateMesh(const std::vector<Vertex>& vertex, const std::vector<
 
     RHI::BufferDesc bvBuffer{};
     bvBuffer.data = vertex.data();
-    bvBuffer.size = vertex.size() * sizeof(Vertex);
-    bvBuffer.type = RHI::BufferUsage::Vertex;
+    bvBuffer.size = vertex.size() * sizeof(RHI::Vertex);
+    bvBuffer.type = RHI::BufferUsage::NK_VERTEX;
 
     RHI::BufferDesc biBuffer{};
     biBuffer.data = index.data();
     biBuffer.size = index.size() * sizeof(uint16_t);
-    biBuffer.type = RHI::BufferUsage::Index;
+    biBuffer.type = RHI::BufferUsage::NK_INDEX;
 
     std::unique_ptr<RHI::IBuffer> vertexBuffer = device->CreateBuffer(globalCommandpool.get(), bvBuffer);
     std::unique_ptr<RHI::IBuffer> indexBuffer  = device->CreateBuffer(globalCommandpool.get(), biBuffer);
@@ -303,13 +305,13 @@ void Renderer::DrawFrame()
     frameContext[currentFrame].inFlightFences->WaitForFence();
 
     RHI::Result result = swapchain->AcquireNextImage(currentFrame);
-    if (result == RHI::Result::NeedResize)
+    if (result == RHI::Result::NK_NEED_RESIZE)
     {
         framebufferResized = false;
         RecreateFrames();
         return;
     }
-    else if (result != RHI::Result::Success)
+    else if (result != RHI::Result::NK_SUCCESS)
     {
         LOG(logError, LogRenderer, "failed to acquire swap chain image!");
         return;
@@ -322,12 +324,12 @@ void Renderer::DrawFrame()
     device->Submit(frameContext[currentFrame].cmdbuffers[0].get(), swapchain.get(), frameContext[currentFrame].inFlightFences.get());
     result = swapchain->Present();
 
-    if (result == RHI::Result::NeedResize)
+    if (result == RHI::Result::NK_NEED_RESIZE)
     {
         framebufferResized = false;
         RecreateFrames();
     }
-    else if (result != RHI::Result::Success)
+    else if (result != RHI::Result::NK_SUCCESS)
     {
         LOG(logError, LogRenderer, "failed to present swap chain image!");
     }

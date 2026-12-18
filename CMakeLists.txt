@@ -4,22 +4,22 @@ cmake_minimum_required (VERSION 3.5)
 project (NekoProject)
 
 # Set C++ standard for the project
-set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD 20) 
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Create global variable (project-level) to store output directory
-set(NEKO_BIN_OUTPUT_DIR "${CMAKE_BINARY_DIR}/Bin/")
+set(NK_BIN_OUTPUT_DIR "${CMAKE_BINARY_DIR}/Bin/")
 
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Log directory at configuration-time
-message("[${CMAKE_PROJECT_NAME}]: Output directory: ${NEKO_BIN_OUTPUT_DIR}")
+message("[${CMAKE_PROJECT_NAME}]: Output directory: ${NK_BIN_OUTPUT_DIR}")
 
 # Set output directory for compiled libs and exe (project-level)
-set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${NEKO_BIN_OUTPUT_DIR}/Libs")
-set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${NEKO_BIN_OUTPUT_DIR}/Libs")
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${NEKO_BIN_OUTPUT_DIR}")
+set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${NK_BIN_OUTPUT_DIR}/Libs")
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${NK_BIN_OUTPUT_DIR}/Libs")
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${NK_BIN_OUTPUT_DIR}")
 
 # Enable Hot Reload for MSVC compilers if supported.
 if (POLICY CMP0141)
@@ -276,7 +276,7 @@ message(STATUS "")
 message(STATUS "================================================================================")
 message(STATUS "${PROJECT_NAME} Configuration Complete")
 message(STATUS "================================================================================")
-message(STATUS "Build Directory: ${NEKO_BIN_OUTPUT_DIR}")
+message(STATUS "Build Directory: ${NK_BIN_OUTPUT_DIR}")
 message(STATUS "Build Type: ${CMAKE_BUILD_TYPE}")
 message(STATUS "Compiler: ${CMAKE_CXX_COMPILER_ID}")
 message(STATUS "C++ Standard: ${CMAKE_CXX_STANDARD}")

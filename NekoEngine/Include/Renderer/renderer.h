@@ -54,9 +54,10 @@ struct MaterialDesc
         const char* fragPath = nullptr;
 
         std::vector<RHI::DescriptorBinding> bindings;
-        std::vector<RHI::Format>            colorFormats  = { RHI::Format::BGRA8_SRGB };
-        RHI::Format                         depthFormat   = RHI::Format::D32_FLOAT_S8_UINT;
-        RHI::Format                         stencilFormat = RHI::Format::Undefined;
+        std::vector<RHI::Format>            colorFormats  = { RHI::Format::NK_BGRA8_SRGB };
+        RHI::Format                         depthFormat   = RHI::Format::NK_D32_FLOAT_S8_UINT;
+        RHI::Format                         stencilFormat = RHI::Format::NK_UNDEFINED;
+        RHI::RasterizerDesc                 rasterizerDesc;
 
         size_t uniformBufferSize = 0;
 };
@@ -68,7 +69,7 @@ class DescriptorLayoutCache
     public:
 
         class RHI::IDescriptorSetLayout* GetOrCreate(RHI::IDevice&, const RHI::DescriptorSetLayoutDesc&);
-        void                        Clear();
+        void                             Clear();
 };
 
 namespace Window
@@ -116,7 +117,7 @@ class Renderer
         // Resources
 
         Objet*            CreateContext(const ContextCreateInfo& _info);
-        Mesh*             CreateMesh(const std::vector<Vertex>& _vertices, const std::vector<uint16_t>& _indices);
+        Mesh*             CreateMesh(const std::vector<RHI::Vertex>& _vertices, const std::vector<uint16_t>& _indices);
         Material*         CreateMaterial(const MaterialDesc& _desc);
         MaterialInstance* CreateMaterialInstance(Material& mat);
 

@@ -186,14 +186,14 @@ void RHI::CommandBufferVulkan::TransitionTexture(ITexture* tex, ResourceState fr
     b.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
     b.subresourceRange    = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
 
-    if (from == ResourceState::Undefined && to == ResourceState::RenderTarget)
+    if (from == ResourceState::NK_UNDEFINED && to == ResourceState::NK_RENDER_TARGET)
     {
         b.srcStageMask  = VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT;
         b.srcAccessMask = 0;
         b.dstStageMask  = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
         b.dstAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT;
     }
-    else if (from == ResourceState::RenderTarget && to == ResourceState::Present)
+    else if (from == ResourceState::NK_RENDER_TARGET && to == ResourceState::NK_PRESENT)
     {
         b.srcStageMask  = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
         b.srcAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT;

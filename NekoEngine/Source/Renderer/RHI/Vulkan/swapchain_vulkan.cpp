@@ -18,7 +18,7 @@ DEFINE_LOG_CATEGORY(LogRHISwapchainVulkan)
 RHI::SwapchainVulkan::SwapchainVulkan(DeviceVulkan& _device, Window::IWindow* _window) : device(_device), window(_window)
 {
     surface = std::make_unique<SurfaceVulkan>(_device.GetInstanceHandle(), window->GetHandle());
-    if (CreateSwapchain(VK_NULL_HANDLE) == RHI::Result::Error)
+    if (CreateSwapchain(VK_NULL_HANDLE) == RHI::Result::NK_ERROR)
     {
         LOG(logFatal, LogRHISwapchainVulkan, "Swapchain create failure");
     }
@@ -55,13 +55,13 @@ RHI::Result RHI::SwapchainVulkan::AcquireNextImage(int _frameIndex)
 
     if (result == VK_ERROR_OUT_OF_DATE_KHR)
     {
-        return RHI::Result::NeedResize;
+        return RHI::Result::NK_NEED_RESIZE;
     }
     else if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR)
     {
         LOG(logFatal, LogRHISwapchainVulkan, "failed to acquire swap chain image!");
     }
-    return RHI::Result::Success;
+    return RHI::Result::NK_SUCCESS;
 }
 
 RHI::Result RHI::SwapchainVulkan::Present()
@@ -82,14 +82,14 @@ RHI::Result RHI::SwapchainVulkan::Present()
 
     if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR)
     {
-        return Result::NeedResize;
+        return Result::NK_NEED_RESIZE;
     }
     else if (result != VK_SUCCESS)
     {
         LOG(logError, LogRHIDeviceVulkan, "failed to present swap chain image!");
-        return Result::Error;
+        return Result::NK_ERROR;
     }
-    return Result::Success;
+    return Result::NK_SUCCESS;
 }
 
 RHI::Result RHI::SwapchainVulkan::Resize()
@@ -100,11 +100,11 @@ RHI::Result RHI::SwapchainVulkan::Resize()
         int height = 0;
     SDL_Vulkan_GetDrawableSize(static_cast<SDL_Window*>(window->GetHandle()), &width, &height);
     if (width == 0 || height == 0)
-        return Result::Minimized;
+        return Result::NK_MINIMIZED;
 
     LOG(logInfo, LogRHISwapchainVulkan, "Screen Size Edited, update swapchain...");
     std::unique_ptr<SwapchainState> old = std::move(swapchainState);
-    if (CreateSwapchain(old->handle) != RHI::Result::Success)
+    if (CreateSwapchain(old->handle) != RHI::Result::NK_SUCCESS)
     {
         LOG(logWarning, LogRHISwapchainVulkan, "Screen Size Edited, update swapchain failed");
         swapchainState = std::move(old);
@@ -116,7 +116,7 @@ RHI::Result RHI::SwapchainVulkan::Resize()
 
     // Reset image index
     imageIndex = 0;
-    return RHI::Result::Success;
+    return RHI::Result::NK_SUCCESS;
 }
 
 RHI::ITexture* RHI::SwapchainVulkan::GetCurrentTexture() const
@@ -266,7 +266,7 @@ RHI::Result RHI::SwapchainVulkan::CreateSwapchain(VkSwapchainKHR_T* _oldSwapchai
     if (vkCreateSwapchainKHR(device.GetHandle(), &createInfo, nullptr, &swapchainState->handle) != VK_SUCCESS)
     {
         LOG(logError, LogRHISwapchainVulkan, "failed to create swap chain!");
-        return RHI::Result::Error;
+        return RHI::Result::NK_ERROR;
     }
     std::vector<VkImage> images(imageCount);
     vkGetSwapchainImagesKHR(device.GetHandle(), swapchainState->handle, &imageCount, images.data());
@@ -280,5 +280,5 @@ RHI::Result RHI::SwapchainVulkan::CreateSwapchain(VkSwapchainKHR_T* _oldSwapchai
         swapchainState->image[i].texture = std::make_unique<TextureVulkan>(device, images[i], swapchainState->extent.width, swapchainState->extent.height, Helper::FromVK(swapchainState->imageFormat));
     }
 
-    return RHI::Result::Success;
+    return RHI::Result::NK_SUCCESS;
 }
