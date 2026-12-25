@@ -51,6 +51,38 @@ namespace Logger
                 out += "[unsupported]";
         }
 
+        template <typename T> inline void Append(std::string& out, T* v)
+        {
+            if constexpr (std::is_same_v<std::remove_cv_t<T>, char>)
+            {
+                if (v)
+                    out += v;
+                else
+                    out += "(null)";
+            }
+            else
+            {
+                char buf[32];
+                std::snprintf(buf, sizeof(buf), "0x%p", (const void*)v);
+                out += buf;
+            }
+        }
+
+        inline void Append(std::string& out, void* v)
+        {
+            char buf[32];
+            std::snprintf(buf, sizeof(buf), "0x%p", v);
+            out += buf;
+        }
+
+        inline void Append(std::string& out, const void* v)
+        {
+            char buf[32];
+            std::snprintf(buf, sizeof(buf), "0x%p", v);
+            out += buf;
+        }
+
+
         template <typename T> inline void AppendMany(std::string& out, T&& v) { Append(out, std::forward<T>(v)); }
 
         template <typename T, typename... Args> inline void AppendMany(std::string& out, T&& v, Args&&... args)

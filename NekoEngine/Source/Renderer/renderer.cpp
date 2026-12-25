@@ -83,10 +83,11 @@ void Renderer::Shutdown()
 
 void Renderer::RecordCommandBuffer(RHI::ICommandBuffer* commandBuffer)
 {
-    RHI::ITexture* target = swapchain->GetCurrentTexture();
+    RHI::ITexture*     target     = swapchain->GetCurrentTexture();
+    RHI::ITextureView* targetView = swapchain->GetCurrentTextureView();
 
     RHI::RenderingAttachment attach{};
-    attach.target = target;
+    attach.target = targetView;
 
     RHI::RenderingDesc renderDesc{};
     renderDesc.width  = swapchain->GetWidth();
@@ -95,7 +96,7 @@ void Renderer::RecordCommandBuffer(RHI::ICommandBuffer* commandBuffer)
 
     commandBuffer->Reset();
     commandBuffer->Begin();
-    commandBuffer->TransitionTexture(target, RHI::ResourceState::NK_UNDEFINED, RHI::ResourceState::NK_RENDER_TARGET);
+    commandBuffer->TransitionTexture(target, RHI::ResourceState::NK_UNDEFINED, RHI::ResourceState::NK_COLOR_ATTACHMENT);
 
     commandBuffer->BeginRendering(renderDesc); // TODO : create rendering desc
 
@@ -109,7 +110,7 @@ void Renderer::RecordCommandBuffer(RHI::ICommandBuffer* commandBuffer)
 
     commandBuffer->EndRendering();
 
-    commandBuffer->TransitionTexture(target, RHI::ResourceState::NK_RENDER_TARGET, RHI::ResourceState::NK_PRESENT);
+    commandBuffer->TransitionTexture(target, RHI::ResourceState::NK_COLOR_ATTACHMENT, RHI::ResourceState::NK_PRESENT);
     commandBuffer->End();
 }
 
@@ -145,13 +146,13 @@ Material* Renderer::CreateMaterial(const MaterialDesc& _desc)
 
     RHI::ShaderDesc vertDesc{};
     vertDesc.shaderPath = _desc.vertPath;
-    vertDesc.stage = RHI::ShaderStage::NK_VERTEX;
-    vertDesc.type = RHI::ShaderType::NK_VERTEX;
+    vertDesc.stage      = RHI::ShaderStage::NK_VERTEX;
+    vertDesc.type       = RHI::ShaderType::NK_VERTEX;
 
     RHI::ShaderDesc fragDesc{};
     fragDesc.shaderPath = _desc.fragPath;
-    fragDesc.stage = RHI::ShaderStage::NK_FRAGMENT;
-    fragDesc.type = RHI::ShaderType::NK_FRAGMENT;
+    fragDesc.stage      = RHI::ShaderStage::NK_FRAGMENT;
+    fragDesc.type       = RHI::ShaderType::NK_FRAGMENT;
 
     mat->SetVertexShader(device->CreateShader(vertDesc));
     mat->SetFragmentShader(device->CreateShader(fragDesc));
@@ -163,17 +164,17 @@ Material* Renderer::CreateMaterial(const MaterialDesc& _desc)
     }
 
     RHI::DescriptorSetLayoutDesc layoutDesc{};
-    layoutDesc.bindings = _desc.bindings;
+    layoutDesc.bindings               = _desc.bindings;
     RHI::IDescriptorSetLayout* layout = descriptorLayoutCache.GetOrCreate(*device, layoutDesc);
 
     RHI::GraphicsPipelineDesc pipeDesc{};
-    pipeDesc.vertexShader = mat->GetVertexShader();
+    pipeDesc.vertexShader   = mat->GetVertexShader();
     pipeDesc.fragmentShader = mat->GetFragmentShader();
-    pipeDesc.layout = layout;
-    pipeDesc.colorFormats = _desc.colorFormats;
-    pipeDesc.depthFormat = _desc.depthFormat;
-    pipeDesc.stencilFormat = _desc.stencilFormat;
-    pipeDesc.vertexLayout = RHI::DefaultVertexLayout(); // TODO : Edit it to the player
+    pipeDesc.layout         = layout;
+    pipeDesc.colorFormats   = _desc.colorFormats;
+    pipeDesc.depthFormat    = _desc.depthFormat;
+    pipeDesc.stencilFormat  = _desc.stencilFormat;
+    pipeDesc.vertexLayout   = RHI::DefaultVertexLayout(); // TODO : Edit it to the player
     pipeDesc.rasterizerDesc = _desc.rasterizerDesc;
 
     std::unique_ptr<RHI::IPipeline> pipeline = device->CreatePipeline(pipeDesc);
@@ -193,15 +194,20 @@ Material* Renderer::CreateMaterial(const MaterialDesc& _desc)
 MaterialInstance* Renderer::CreateMaterialInstance(Material& mat)
 {
     LOG(logTemp, LogRenderer, "Create Material Instance...");
-    std::vector<std::unique_ptr<RHI::IUniformBuffer>> ubos;
+    std::vector<std::unique_ptr<RHI::IBuffer>> ubos;
     for (uint32_t i = 0; i < FRAMES_IN_FLIGHT; i++)
     {
-        std::unique_ptr<RHI::IUniformBuffer> ubo = device->CreateUniformBuffer(nullptr, (uint32_t)mat.GetUniformBufferSize());
+        RHI::BufferDesc desc{};
+        desc.usage                        = RHI::BufferUsage::NK_UNIFORM;
+        desc.memory                       = RHI::MemoryProperty::NK_HOST_VISIBLE | RHI::MemoryProperty::NK_HOST_COHERENT;
+        desc.size                         = (uint32_t)mat.GetUniformBufferSize();
+        desc.persistentMap                = true;
+        std::unique_ptr<RHI::IBuffer> ubo = device->CreateBuffer(nullptr, desc);
 
         ubos.push_back(std::move(ubo));
     }
-
-    return new MaterialInstance(mat, std::move(ubos));
+    std::unique_ptr<MaterialInstance> materialInstance = std::make_unique<MaterialInstance>(mat, std::move(ubos));
+    return materialInstance.release();
 }
 
 Mesh* Renderer::CreateMesh(const std::vector<RHI::Vertex>& vertex, const std::vector<uint16_t>& index)
@@ -213,14 +219,14 @@ Mesh* Renderer::CreateMesh(const std::vector<RHI::Vertex>& vertex, const std::ve
     mesh->SetIndex(index);
 
     RHI::BufferDesc bvBuffer{};
-    bvBuffer.data = vertex.data();
-    bvBuffer.size = vertex.size() * sizeof(RHI::Vertex);
-    bvBuffer.type = RHI::BufferUsage::NK_VERTEX;
+    bvBuffer.size        = vertex.size() * sizeof(RHI::Vertex);
+    bvBuffer.initialData = vertex.data();
+    bvBuffer.usage       = RHI::BufferUsage::NK_VERTEX;
 
     RHI::BufferDesc biBuffer{};
-    biBuffer.data = index.data();
-    biBuffer.size = index.size() * sizeof(uint16_t);
-    biBuffer.type = RHI::BufferUsage::NK_INDEX;
+    biBuffer.size        = index.size() * sizeof(uint16_t);
+    biBuffer.initialData = index.data();
+    biBuffer.usage       = RHI::BufferUsage::NK_INDEX;
 
     std::unique_ptr<RHI::IBuffer> vertexBuffer = device->CreateBuffer(globalCommandpool.get(), bvBuffer);
     std::unique_ptr<RHI::IBuffer> indexBuffer  = device->CreateBuffer(globalCommandpool.get(), biBuffer);
@@ -250,7 +256,16 @@ void Renderer::DestroyMaterialInstance(MaterialInstance* _instance)
 void Renderer::CreateFrameResources()
 {
     LOG(logInfo, LogRenderer, "Creating Frame Resource...");
-    swapchain         = device->CreateSwapchain();
+    swapchain = device->CreateSwapchain();
+
+    RHI::RenderTargetDesc postDesc{};
+    postDesc.width       = swapchain->GetWidth();
+    postDesc.height      = swapchain->GetHeight();
+    postDesc.colorFormat = swapchain->GetFormat();
+    postDesc.depthFormat = RHI::Format::NK_UNDEFINED;
+
+    postProcessTarget = device->CreateRenderTarget(postDesc);
+
     globalCommandpool = device->CreateCommandPool();
     for (auto& f : frameContext)
     {
@@ -264,7 +279,7 @@ void Renderer::CreateFrameResources()
 Objet* Renderer::CreateContext(const ContextCreateInfo& info)
 {
     LOG(logTemp, LogRenderer, "Create Context...");
-    if (info.mesh == nullptr || info.materialInstance == nullptr)
+    if (info.meshRenderer == nullptr || info.materialInstance == nullptr)
     {
         LOG(logError, LogRenderer, "Context Creating failed, ContextInfo Mesh or Material not Set");
         return nullptr;
@@ -273,7 +288,7 @@ Objet* Renderer::CreateContext(const ContextCreateInfo& info)
     Objet* context = new Objet();
 
     context->materialInstance = info.materialInstance;
-    context->meshRenderer     = info.mesh;
+    context->meshRenderer     = info.meshRenderer;
 
     renderedInstances.push_back(context);
     return context;

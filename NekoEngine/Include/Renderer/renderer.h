@@ -38,7 +38,7 @@ struct Objet
 struct ContextCreateInfo
 {
         MaterialInstance* materialInstance;
-        MeshRenderer*     mesh;
+        MeshRenderer*     meshRenderer;
 };
 
 struct FrameContext
@@ -85,8 +85,8 @@ class Renderer
         std::array<FrameContext, FRAMES_IN_FLIGHT> frameContext;
         std::unique_ptr<RHI::IDescriptorPool>      descriptorPool;
         DescriptorLayoutCache                      descriptorLayoutCache;
-
-        std::unique_ptr<RHI::ICommandPool> globalCommandpool = nullptr; // Replace it by the framecontext pool
+        std::unique_ptr<RHI::IRenderTarget>        postProcessTarget;
+        std::unique_ptr<RHI::ICommandPool>         globalCommandpool = nullptr; // Replace it by the framecontext pool
 
         uint32_t currentFrame       = 0;
         bool     framebufferResized = false;

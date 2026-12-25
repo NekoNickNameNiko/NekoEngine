@@ -11,17 +11,16 @@ namespace RHI
             std::vector<VkPresentModeKHR>   presentModes;
     };
 
-    // a render target can have multiple texture
-    struct RenderTarget
-    {
-            std::unique_ptr<class TextureVulkan> texture;
-    };
-
     struct SwapchainState
     {
             VkSwapchainKHR            handle = VK_NULL_HANDLE;
             VkFormat                  imageFormat;
             VkExtent2D                extent;
-            std::vector<RenderTarget> image;
+    };
+
+    struct ImageState
+    {
+            VkImage  image;
+            VkFormat imageFormat;
     };
 } // namespace RHI

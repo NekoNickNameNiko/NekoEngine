@@ -5,34 +5,42 @@
 DECLARE_LOG_CATEGORY_EXTERN(LogTextureVulkan)
 
 struct VkImage_T;
-struct VkImageView_T;
+struct VkDeviceMemory_T;
 
 namespace RHI
 {
     class TextureVulkan : public ITexture
     {
-        class DeviceVulkan& device;
+            class DeviceVulkan& device;
 
-        VkImage_T*       image = nullptr;
-        VkImageView_T*   view = nullptr;
-        bool          ownsImage = false;            // false = swapchain, on ne détruit pas le VkImage
+            VkImage_T*        handle     = nullptr;
+            VkDeviceMemory_T* memory    = nullptr;
+            bool              ownsImage = true;
 
-        uint32_t width, height;
-        Format   format;
+            TextureDesc textureDesc;
 
-    public:
-        TextureVulkan(DeviceVulkan& dev, VkImage_T* existing, uint32_t w, uint32_t h, Format f);
+        public:
 
-        // Texture qui possède son image (plus tard)
-        //TextureVulkan(DeviceVulkan& dev, const TextureDesc& desc);
+            TextureVulkan(DeviceVulkan& _dev, const TextureDesc& _desc);
 
-        ~TextureVulkan() override;
+            TextureVulkan(DeviceVulkan& _de, const TextureDesc& _desc, VkImage_T* _existingImage);
 
-        uint32_t Width()  const override { return width; }
-        uint32_t Height() const override { return height; }
-        Format   GetFormat() const override { return format; }
+            ~TextureVulkan() override;
 
-        VkImage_T*     GetImage() const { return image; }
-        VkImageView_T* GetView()  const { return view; }
+            TextureType GetType() const override;
+            Format      GetFormat() const override;
+            uint32_t    Width() const override;
+            uint32_t    Height() const override;
+            uint32_t    Depth() const override;
+            uint32_t    MipLevels() const override;
+            uint32_t    ArrayLayers() const override;
+            uint32_t    SampleCount() const override;
+
+            ITextureView* GetDefaultView() override;
+
+            VkImage_T* GetHandle() const
+            {
+                return handle;
+            }
     };
 } // namespace RHI

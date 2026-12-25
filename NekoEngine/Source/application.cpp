@@ -8,8 +8,6 @@
 // Time Manager
 // Gameobject
 // Components system
-
-DEFINE_LOG_CATEGORY(LogRHIVulkan)
 DEFINE_LOG_CATEGORY(LogApplication)
 
 void Application::Run()
@@ -25,7 +23,8 @@ void Application::InitWindow()
     Logger::LogBuffer::Init();
     Logger::EnableImmediateFlush(true);
     Logger::EnableFileWriting(false);
-    Logger::EnableFileNameAndLine(false);
+    Logger::EnableFileNameAndLine(true);
+    Logger::EnableTimeOnEveryLog(false);
 
     Window::WindowDesc windowDesc{};
     windowDesc.title           = "SDL2_Window";
@@ -77,7 +76,7 @@ void Application::MainLoop()
     meshRenderer.SetMesh(mesh);
     meshRenderer.SetMaterialInstance(MI_default);
 
-    Objet* obj = renderer.CreateContext({ .materialInstance = MI_default, .mesh = &meshRenderer });
+    Objet* obj = renderer.CreateContext({ MI_default, &meshRenderer });
 
     renderer.Finalize();
 

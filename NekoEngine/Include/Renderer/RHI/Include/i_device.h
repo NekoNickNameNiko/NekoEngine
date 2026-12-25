@@ -15,12 +15,14 @@ namespace RHI
     class IFence;
     class IPipeline;
     class IBuffer;
-    class IUniformBuffer;
-    class IUniformBuffer;
     class IDescriptorSetLayout;
     class IDescriptorSet;
     class IDescriptorPool;
     class IShader;
+    class ITexture;
+    class ITextureView;
+    class ISampler;
+    class IRenderTarget;
 
     enum class Result;
 
@@ -35,13 +37,16 @@ namespace RHI
             virtual std::unique_ptr<ISwapchain>           CreateSwapchain()                                                                                                                  = 0;
             virtual std::unique_ptr<ICommandPool>         CreateCommandPool()                                                                                                                = 0;
             virtual std::unique_ptr<IFence>               CreateFence(bool _signaled = true)                                                                                                 = 0;
-            virtual std::unique_ptr<IPipeline>            CreatePipeline(const struct GraphicsPipelineDesc& _graphicsPipelineDesc)                                                           = 0;
+            virtual std::unique_ptr<IPipeline>            CreatePipeline(const GraphicsPipelineDesc& _graphicsPipelineDesc)                                                                  = 0;
             virtual std::unique_ptr<IDescriptorPool>      CreateDescriptorPool(uint32_t _maxSets)                                                                                            = 0;
             virtual std::unique_ptr<IDescriptorSet>       CreateDescriptorSet(IDescriptorSetLayout* _layout, IDescriptorPool* _pool, const struct DescriptorWriteList& _descriptorWriteList) = 0;
             virtual std::unique_ptr<IDescriptorSetLayout> CreateDescriptorSetLayout(const DescriptorSetLayoutDesc& _desc)                                                                    = 0;
             virtual std::unique_ptr<IBuffer>              CreateBuffer(ICommandPool* _commandPool, BufferDesc& _bufferDesc)                                                                  = 0;
-            virtual std::unique_ptr<IUniformBuffer>       CreateUniformBuffer(const void* _data, size_t _size)                                                                               = 0;
             virtual std::unique_ptr<IShader>              CreateShader(const ShaderDesc& _desc)                                                                                              = 0;
+            virtual std::unique_ptr<ITexture>             CreateTexture(const TextureDesc& _desc)                                                                                            = 0;
+            virtual std::unique_ptr<ITextureView>         CreateTextureView(ITexture* _texture, const TextureViewDesc& _desc = {})                                                           = 0;
+            virtual std::unique_ptr<ISampler>             CreateSampler(const SamplerDesc& _desc)                                                                                            = 0;
+            virtual std::unique_ptr<IRenderTarget>        CreateRenderTarget(const RenderTargetDesc& _desc)                                                                                  = 0;
 
             virtual void WaitIdle() = 0;
     };

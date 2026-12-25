@@ -7,12 +7,14 @@
 #include <RHI/Vulkan/command_buffer_vulkan.h>
 #include <RHI/Vulkan/command_pool_vulkan.h>
 #include <RHI/Vulkan/buffer_vulkan.h>
-#include <RHI/Vulkan/uniform_buffer_vulkan.h>
 #include <RHI/Vulkan/descriptor_set_layout_vulkan.h>
 #include <RHI/Vulkan/descriptor_sets_vulkan.h>
 #include <RHI/Vulkan/descriptor_pool_vulkan.h>
 #include <RHI/Vulkan/pipeline_vulkan.h>
 #include <RHI/Vulkan/shader_vulkan.h>
+#include <RHI/Vulkan/texture_vulkan.h>
+#include <RHI/Vulkan/texture_view_vulkan.h>
+#include <RHI/Vulkan/sampler_vulkan.h>
 #include <RHI/Vulkan/vulkan_support.h>
 #include <RHI/Include/i_type.h>
 #include <RHI/Include/helper.h>
@@ -21,6 +23,7 @@
 
 #include <set>
 #include <map>
+#include <RHI/Vulkan/render_target_vulkan.h>
 
 DEFINE_LOG_CATEGORY(LogRHIDeviceVulkan)
 
@@ -166,14 +169,29 @@ std::unique_ptr<IBuffer> RHI::DeviceVulkan::CreateBuffer(ICommandPool* _commandP
     return std::make_unique<BufferVulkan>(*this, _commandPool, _bufferDesc);
 }
 
-std::unique_ptr<IUniformBuffer> RHI::DeviceVulkan::CreateUniformBuffer(const void* _data, size_t _size)
-{
-    return std::make_unique<UniformBufferVulkan>(*this, _data, _size);
-}
-
 std::unique_ptr<IShader> RHI::DeviceVulkan::CreateShader(const ShaderDesc& _desc)
 {
     return std::make_unique<ShaderVulkan>(*this, _desc);
+}
+
+std::unique_ptr<ITexture> RHI::DeviceVulkan::CreateTexture(const TextureDesc& _desc)
+{
+    return std::make_unique<TextureVulkan>(*this, _desc);
+}
+
+std::unique_ptr<ITextureView> RHI::DeviceVulkan::CreateTextureView(ITexture* _texture, const TextureViewDesc& _desc)
+{
+    return std::make_unique<TextureViewVulkan>(*this, _texture, _desc);
+}
+
+std::unique_ptr<ISampler> RHI::DeviceVulkan::CreateSampler(const SamplerDesc& _desc)
+{
+    return std::make_unique<SamplerVulkan>(*this, _desc);
+}
+
+std::unique_ptr<IRenderTarget> RHI::DeviceVulkan::CreateRenderTarget(const RenderTargetDesc& _desc)
+{
+    return std::make_unique<RenderTargetVulkan>(*this, _desc);
 }
 
 void RHI::DeviceVulkan::WaitIdle()

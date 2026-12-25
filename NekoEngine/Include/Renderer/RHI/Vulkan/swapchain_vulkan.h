@@ -26,6 +26,9 @@ namespace RHI
             std::vector<class SemaphoreVulkan*> imageAvailable;
             std::vector<class SemaphoreVulkan*> renderFinished;
 
+            std::vector<std::unique_ptr<class ITexture>>     textures;
+            std::vector<std::unique_ptr<class ITextureView>> textureViews;
+
             int      currentFrame = 0;
             uint32_t imageIndex   = 0;
 
@@ -41,17 +44,16 @@ namespace RHI
             Result Resize() override;
 
             class ITexture*          GetCurrentTexture() const override;
+            class ITextureView*      GetCurrentTextureView() const override;
             class SemaphoreVulkan*   GetAcquireSemaphore() const;
             class SemaphoreVulkan*   GetRenderFinishedSemaphore() const;
             struct VkSwapchainKHR_T* GetHandle() const;
 
-            enum class Format GetImageFormat() const;
+            enum class Format GetFormat() const override;
             uint32_t          GetWidth() const override;
             uint32_t          GetHeight() const override;
             uint32_t          GetFrameCount() const override;
             uint32_t          GetImageIndex() const override;
-
-            struct RenderTarget* GetRenderTarget(uint32_t _index);
 
         private:
 

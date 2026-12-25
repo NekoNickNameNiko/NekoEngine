@@ -10,7 +10,7 @@ namespace RHI
 
     struct RenderingAttachment
     {
-            class ITexture* target;
+            class ITextureView* target;
             // LoadOp     loadOp;
             // StoreOp    storeOp;
             Math::Vector4 clear{ 0, 0, 0, 0 };

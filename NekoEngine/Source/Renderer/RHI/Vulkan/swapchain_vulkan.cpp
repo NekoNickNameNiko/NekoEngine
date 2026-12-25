@@ -3,6 +3,7 @@
 #include <RHI/Vulkan/surface_vulkan.h>
 #include <RHI/Vulkan/semaphore_vulkan.h>
 #include <RHI/Vulkan/texture_vulkan.h>
+#include <RHI/Vulkan/texture_view_vulkan.h>
 #include <RHI/Vulkan/helper_vulkan.h>
 #include <RHI/Vulkan/vulkan_support.h>
 #include <RHI/Vulkan/vulkan_pch.h>
@@ -27,7 +28,7 @@ RHI::SwapchainVulkan::SwapchainVulkan(DeviceVulkan& _device, Window::IWindow* _w
     {
         imageAvailable.push_back(new SemaphoreVulkan(device));
     }
-    for (uint32_t i = 0; i < swapchainState->image.size(); i++)
+    for (size_t i = 0; i < textures.size(); i++)
     {
         renderFinished.push_back(new SemaphoreVulkan(device));
     }
@@ -44,6 +45,7 @@ RHI::SwapchainVulkan::~SwapchainVulkan()
     {
         delete sem;
     }
+    textureViews.clear();
     LOG(logInfo, LogRHISwapchainVulkan, "Swapchain destroy");
     vkDestroySwapchainKHR(device.GetHandle(), swapchainState->handle, nullptr);
 }
@@ -96,8 +98,8 @@ RHI::Result RHI::SwapchainVulkan::Resize()
 {
     device.WaitIdle();
 
-    int width = 0;
-        int height = 0;
+    int width  = 0;
+    int height = 0;
     SDL_Vulkan_GetDrawableSize(static_cast<SDL_Window*>(window->GetHandle()), &width, &height);
     if (width == 0 || height == 0)
         return Result::NK_MINIMIZED;
@@ -121,7 +123,12 @@ RHI::Result RHI::SwapchainVulkan::Resize()
 
 RHI::ITexture* RHI::SwapchainVulkan::GetCurrentTexture() const
 {
-    return swapchainState->image[imageIndex].texture.get();
+    return textures[imageIndex].get();
+}
+
+RHI::ITextureView* RHI::SwapchainVulkan::GetCurrentTextureView() const
+{
+    return textureViews[imageIndex].get();
 }
 
 RHI::SemaphoreVulkan* RHI::SwapchainVulkan::GetAcquireSemaphore() const
@@ -139,7 +146,7 @@ VkSwapchainKHR_T* RHI::SwapchainVulkan::GetHandle() const
     return swapchainState->handle;
 }
 
-RHI::Format RHI::SwapchainVulkan::GetImageFormat() const
+RHI::Format RHI::SwapchainVulkan::GetFormat() const
 {
     return Helper::FromVK(swapchainState->imageFormat);
 }
@@ -156,12 +163,7 @@ uint32_t RHI::SwapchainVulkan::GetHeight() const
 
 uint32_t RHI::SwapchainVulkan::GetFrameCount() const
 {
-    return (uint32_t)swapchainState->image.size();
-}
-
-RHI::RenderTarget* RHI::SwapchainVulkan::GetRenderTarget(uint32_t _index)
-{
-    return &swapchainState->image[_index];
+    return (uint32_t)textures.size();
 }
 
 uint32_t RHI::SwapchainVulkan::GetImageIndex() const
@@ -173,6 +175,7 @@ namespace RHI
 {
     static VkSurfaceFormatKHR ChooseSwapSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& _availableFormats)
     {
+        // TODO : Dynamics edits abstract version
         for (const auto& availableFormat : _availableFormats)
         {
             if (availableFormat.format == VK_FORMAT_B8G8R8A8_SRGB && availableFormat.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
@@ -188,6 +191,7 @@ namespace RHI
     {
         for (const auto& availablePresentMode : _availablePresentModes)
         {
+            // TODO : Dynamics edits abstract version
             if (availablePresentMode == VK_PRESENT_MODE_MAILBOX_KHR)
             {
                 return availablePresentMode;
@@ -204,7 +208,7 @@ namespace RHI
             return _capabilities.currentExtent;
         }
 
-        int width = 0;
+        int width  = 0;
         int height = 0;
         SDL_Vulkan_GetDrawableSize(static_cast<SDL_Window*>(_window), &width, &height);
 
@@ -269,16 +273,32 @@ RHI::Result RHI::SwapchainVulkan::CreateSwapchain(VkSwapchainKHR_T* _oldSwapchai
         return RHI::Result::NK_ERROR;
     }
     std::vector<VkImage> images(imageCount);
+    textures.resize(imageCount);
+    textureViews.resize(imageCount);
+
     vkGetSwapchainImagesKHR(device.GetHandle(), swapchainState->handle, &imageCount, images.data());
+    for (uint32_t i = 0; i < imageCount ; ++i)
+    {
+        TextureDesc desc{};
+        desc.type   = TextureType::NK_TEXTURE_2D;
+        desc.format = Helper::FromVK(surfaceFormat.format);
+        desc.width  = extent.width;
+        desc.height = extent.height;
+        desc.usage  = TextureUsage::NK_COLOR_ATTACHMENT | TextureUsage::NK_PRESENT;
+
+        // Note: Here we are creating texture without going through device to prevent
+        // over abstracting, if in other API or future there need anything then we
+        // can move it to the device
+        textures[i] = std::make_unique<TextureVulkan>(device, desc, images[i]);
+
+        TextureViewDesc viewDesc{};
+        viewDesc.format = Helper::FromVK(surfaceFormat.format);
+        
+        textureViews[i] = device.CreateTextureView(textures[i].get(), viewDesc);
+    }
 
     swapchainState->imageFormat = surfaceFormat.format;
     swapchainState->extent      = extent;
-
-    swapchainState->image.resize(imageCount);
-    for (size_t i = 0; i < imageCount; i++)
-    {
-        swapchainState->image[i].texture = std::make_unique<TextureVulkan>(device, images[i], swapchainState->extent.width, swapchainState->extent.height, Helper::FromVK(swapchainState->imageFormat));
-    }
 
     return RHI::Result::NK_SUCCESS;
 }

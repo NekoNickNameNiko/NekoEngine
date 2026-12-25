@@ -20,23 +20,26 @@ namespace RHI
             void*             mapped;
 
             class DeviceVulkan& device;
-            BufferDesc&         bufferDesc;
+            BufferDesc         bufferDesc;
 
         public:
 
-            explicit BufferVulkan(class DeviceVulkan& _device, ICommandPool* _commandPool, BufferDesc& _bufferDesc);
+            explicit BufferVulkan(class DeviceVulkan& _device, ICommandPool* _commandPool,const BufferDesc& _bufferDesc);
             ~BufferVulkan() override;
 
-            VkBuffer_T*&       GetHandle();
-            VkDeviceMemory_T*& GetVulkanBufferMemory();
+            void Update(const void* _data, size_t _size) override;
+
+            VkBuffer_T*       GetHandle();
+            VkDeviceMemory_T* GetVulkanBufferMemory();
+            uint32_t          GetSize();
 
         private:
 
             void     CreateBuffer(uint64_t size, uint32_t usage, uint32_t properties, VkBuffer_T*& buffer, VkDeviceMemory_T*& bufferMemory);
             void     CopyBuffer(ICommandPool* _commandPool, VkBuffer_T* srcBuffer, VkBuffer_T* dstBuffer, uint64_t size);
-            void     CreateUniformBuffers();
             void     CreateVertexBuffer(ICommandPool* _commandPool);
             void     CreateIndexBuffer(ICommandPool* _commandPool);
+            void     CreateUniformBuffer();
             uint32_t FindMemoryType(uint32_t typeFilter, uint32_t properties);
     };
 } // namespace RHI

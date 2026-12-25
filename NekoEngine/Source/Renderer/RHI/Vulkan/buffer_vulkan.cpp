@@ -9,37 +9,80 @@
 
 DEFINE_LOG_CATEGORY(LogRHIBufferVulkan)
 
-RHI::BufferVulkan::BufferVulkan(DeviceVulkan& _device, ICommandPool* _commandPool, BufferDesc& _bufferDesc) : device(_device), bufferDesc(_bufferDesc)
+RHI::BufferVulkan::BufferVulkan(DeviceVulkan& _device, ICommandPool* _commandPool,const BufferDesc& _bufferDesc) : device(_device), bufferDesc(_bufferDesc)
 {
-    if (bufferDesc.type == BufferUsage::NK_VERTEX)
+    if (bufferDesc.initialData != nullptr && bufferDesc.initialDataSize == 0)
+        bufferDesc.initialDataSize = bufferDesc.size;
+    if (bufferDesc.initialData == nullptr && bufferDesc.initialDataSize > 0)
     {
+        LOG(logError, LogRHIBufferVulkan, "initialDataSize > 0 but initialData is null");
+        return;
+    }
+    if (bufferDesc.initialData != nullptr && bufferDesc.initialDataSize > bufferDesc.size)
+    {
+        LOG(logError, LogRHIBufferVulkan, "initialDataSize (", bufferDesc.initialDataSize, ") > size (", bufferDesc.size, ")");
+        return;
+    }
+
+    if (HasFlag(bufferDesc.usage, BufferUsage::NK_VERTEX))
         CreateVertexBuffer(_commandPool);
-    }
-    else if (bufferDesc.type == BufferUsage::NK_INDEX)
-    {
+    else if (HasFlag(bufferDesc.usage, BufferUsage::NK_INDEX))
         CreateIndexBuffer(_commandPool);
-    }
+    else if (HasFlag(bufferDesc.usage, BufferUsage::NK_UNIFORM))
+        CreateUniformBuffer();
     else
+        LOG(logError, LogRHIBufferVulkan, "Trying to create an unsupported buffer type!");
+
+    if (bufferDesc.persistentMap)
     {
-        LOG(logFatal, LogRHIBufferVulkan, "Trying to create a buffer other than Index/Vertex buffer");
+        if (HasFlag(bufferDesc.memory, MemoryProperty::NK_HOST_VISIBLE))
+        {
+            vkMapMemory(device.GetHandle(), memory, 0, bufferDesc.size, 0, &mapped);
+        }
+        else
+        {
+            LOG(logError, LogRHIBufferVulkan, "persistentMap=true requires HostVisible memory");
+        }
     }
 }
 
 RHI::BufferVulkan::~BufferVulkan()
 {
-    LOG(logInfo, LogRHIBufferVulkan, (bufferDesc.type == BufferUsage::NK_VERTEX ? "Vertex" : "Index"), " buffer destroy");
+    LOG(logInfo, LogRHIBufferVulkan, " buffer destroy");
+    if (bufferDesc.persistentMap)
+        vkUnmapMemory(device.GetHandle(), memory);
     vkDestroyBuffer(device.GetHandle(), handle, nullptr);
     vkFreeMemory(device.GetHandle(), memory, nullptr);
 }
 
-VkBuffer_T*& RHI::BufferVulkan::GetHandle()
+void RHI::BufferVulkan::Update(const void* _data, size_t _size)
+{
+    if (mapped == nullptr)
+    {
+        LOG(logError, LogRHIBufferVulkan, "Update called on a non-persistent-mapped buffer");
+        return;
+    }
+    if (_size > bufferDesc.size)
+    {
+        LOG(logError, LogRHIBufferVulkan, "Update size exceeds buffer size");
+        return;
+    }
+    memcpy(mapped, _data, _size);
+}
+
+VkBuffer_T* RHI::BufferVulkan::GetHandle()
 {
     return handle;
 }
 
-VkDeviceMemory_T*& RHI::BufferVulkan::GetVulkanBufferMemory()
+VkDeviceMemory_T* RHI::BufferVulkan::GetVulkanBufferMemory()
 {
     return memory;
+}
+
+uint32_t RHI::BufferVulkan::GetSize()
+{
+    return bufferDesc.size;
 }
 
 void RHI::BufferVulkan::CreateBuffer(uint64_t size, uint32_t usage, uint32_t properties, VkBuffer_T*& buffer, VkDeviceMemory_T*& bufferMemory)
@@ -68,7 +111,10 @@ void RHI::BufferVulkan::CreateBuffer(uint64_t size, uint32_t usage, uint32_t pro
         LOG(logFatal, LogRHIBufferVulkan, "failed to allocate buffer memory!");
     }
 
-    vkBindBufferMemory(device.GetHandle(), buffer, bufferMemory, 0);
+    if (vkBindBufferMemory(device.GetHandle(), buffer, bufferMemory, 0) != VK_SUCCESS)
+    {
+        LOG(logFatal, LogRHIBufferVulkan, "Binding buffer memory fail!");
+    }
 }
 
 // VK_BUFFER_USAGE_TRANSFER_SRC_BIT: Buffer can be used as source in a memory transfer operation.
@@ -114,13 +160,16 @@ void RHI::BufferVulkan::CopyBuffer(ICommandPool* _commandPool, VkBuffer_T* _srcB
 void RHI::BufferVulkan::CreateVertexBuffer(ICommandPool* _commandPool)
 {
     LOG(logTemp, LogRHIBufferVulkan, "Create Vertex Buffer!");
-    VkBuffer       stagingBuffer = VK_NULL_HANDLE;
+    VkBuffer       stagingBuffer       = VK_NULL_HANDLE;
     VkDeviceMemory stagingBufferMemory = VK_NULL_HANDLE;
     CreateBuffer(bufferDesc.size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, stagingBuffer, stagingBufferMemory);
 
     void* data;
-    vkMapMemory(device.GetHandle(), stagingBufferMemory, 0, bufferDesc.size, 0, &data);
-    memcpy(data, bufferDesc.data, (size_t)bufferDesc.size);
+    if (vkMapMemory(device.GetHandle(), stagingBufferMemory, 0, bufferDesc.size, 0, &data) != VK_SUCCESS)
+    {
+        LOG(logFatal, LogRHIBufferVulkan, "Memory Mapping fail!");
+    }
+    memcpy(data, bufferDesc.initialData, (size_t)bufferDesc.size);
     vkUnmapMemory(device.GetHandle(), stagingBufferMemory);
 
     CreateBuffer(bufferDesc.size, VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, handle, memory);
@@ -133,12 +182,15 @@ void RHI::BufferVulkan::CreateVertexBuffer(ICommandPool* _commandPool)
 void RHI::BufferVulkan::CreateIndexBuffer(ICommandPool* _commandPool)
 {
     LOG(logTemp, LogRHIBufferVulkan, "Create Index Buffer!");
-    VkBuffer       stagingBuffer = VK_NULL_HANDLE;
+    VkBuffer       stagingBuffer       = VK_NULL_HANDLE;
     VkDeviceMemory stagingBufferMemory = VK_NULL_HANDLE;
     CreateBuffer(bufferDesc.size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, stagingBuffer, stagingBufferMemory);
     void* data;
-    vkMapMemory(device.GetHandle(), stagingBufferMemory, 0, bufferDesc.size, 0, &data);
-    memcpy(data, bufferDesc.data, (size_t)bufferDesc.size);
+    if (vkMapMemory(device.GetHandle(), stagingBufferMemory, 0, bufferDesc.size, 0, &data) != VK_SUCCESS)
+    {
+        LOG(logFatal, LogRHIBufferVulkan, "Memory Mapping fail!");
+    }
+    memcpy(data, bufferDesc.initialData, (size_t)bufferDesc.size);
     vkUnmapMemory(device.GetHandle(), stagingBufferMemory);
 
     CreateBuffer(bufferDesc.size, VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, handle, memory);
@@ -147,6 +199,13 @@ void RHI::BufferVulkan::CreateIndexBuffer(ICommandPool* _commandPool)
 
     vkDestroyBuffer(device.GetHandle(), stagingBuffer, nullptr);
     vkFreeMemory(device.GetHandle(), stagingBufferMemory, nullptr);
+}
+
+void RHI::BufferVulkan::CreateUniformBuffer()
+{
+    LOG(logTemp, LogRHIBufferVulkan, "Create UniformBuffer Buffer!, Buffer Size : ", bufferDesc.size);
+
+    CreateBuffer(bufferDesc.size, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, handle, memory);
 }
 
 uint32_t RHI::BufferVulkan::FindMemoryType(uint32_t typeFilter, uint32_t properties)
@@ -163,14 +222,4 @@ uint32_t RHI::BufferVulkan::FindMemoryType(uint32_t typeFilter, uint32_t propert
     }
     LOG(logFatal, LogRHIBufferVulkan, "failed to find suitable memory type!");
     return -1;
-}
-
-void RHI::BufferVulkan::CreateUniformBuffers()
-{
-    LOG(logTemp, LogRHIBufferVulkan, "Create UniformBuffer Buffer!, Buffer Size : ", bufferDesc.size);
-    VkDeviceSize bufferSize = bufferDesc.size;
-
-    CreateBuffer(bufferSize, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, handle, memory);
-
-    vkMapMemory(device.GetHandle(), memory, 0, bufferSize, 0, &mapped);
 }

@@ -4,7 +4,6 @@
 #include <Renderer/renderer.h>
 #include <Logs/log_macro.h>
 
-DECLARE_LOG_CATEGORY_EXTERN(LogRHIVulkan)
 DECLARE_LOG_CATEGORY_EXTERN(LogApplication)
 
 const uint32_t WIDTH  = 800;

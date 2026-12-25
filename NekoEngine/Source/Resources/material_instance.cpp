@@ -1,14 +1,14 @@
 #include <Resources/material_instance.h>
-#include <RHI/Include/i_uniform_buffer.h>
+#include <RHI/Include/i_buffer.h>
 
-MaterialInstance::MaterialInstance(Material& _material, std::vector<std::unique_ptr<RHI::IUniformBuffer>> _ubos)
+MaterialInstance::MaterialInstance(Material& _material, std::vector<std::unique_ptr<RHI::IBuffer>> _ubos)
 	: parentMaterial(_material), m_framesBuffer(std::move(_ubos))
 {
 }
 
 MaterialInstance::~MaterialInstance()
 {
-	for (std::unique_ptr<RHI::IUniformBuffer>& v : m_framesBuffer)
+	for (std::unique_ptr<RHI::IBuffer>& v : m_framesBuffer)
 	{
 		v.reset();
 	}
@@ -30,12 +30,12 @@ Material& MaterialInstance::GetParentMaterial() const
 {
 	return parentMaterial;
 }
-const std::vector<std::unique_ptr<RHI::IUniformBuffer>>& MaterialInstance::GetFrameBuffers() const
+const std::vector<std::unique_ptr<RHI::IBuffer>>& MaterialInstance::GetFrameBuffers() const
 {
 	return m_framesBuffer;
 }
 
-RHI::IUniformBuffer* MaterialInstance::GetFrameBuffer(uint32_t frame) const
+RHI::IBuffer* MaterialInstance::GetFrameBuffer(uint32_t frame) const
 {
 	return m_framesBuffer[frame].get();
 }

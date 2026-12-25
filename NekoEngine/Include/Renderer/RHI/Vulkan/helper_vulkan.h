@@ -95,6 +95,49 @@ namespace RHI
             return VK_POLYGON_MODE_MAX_ENUM;
         }
 
+        inline VkFilter ToVK(Filter _format)
+        {
+            switch (_format)
+            {
+                case Filter::NK_NEAREST:
+                    return VK_FILTER_NEAREST;
+                case Filter::NK_LINEAR:
+                    return VK_FILTER_LINEAR;
+            }
+            assert(false && "Unknown Format");
+            return VK_FILTER_MAX_ENUM;
+        }
+
+        inline VkSamplerMipmapMode ToVK(MipmapMode _format)
+        {
+            switch (_format)
+            {
+                case MipmapMode::NK_NEAREST:
+                    return VK_SAMPLER_MIPMAP_MODE_NEAREST;
+                case MipmapMode::NK_LINEAR:
+                    return VK_SAMPLER_MIPMAP_MODE_LINEAR;
+            }
+            assert(false && "Unknown Format");
+            return VK_SAMPLER_MIPMAP_MODE_MAX_ENUM;
+        }
+
+        inline VkSamplerAddressMode ToVK(WrapMode _format)
+        {
+            switch (_format)
+            {
+                case WrapMode::NK_REPEAT:
+                    return VK_SAMPLER_ADDRESS_MODE_REPEAT;
+                case WrapMode::NK_MIRRORED_REPEAT:
+                    return VK_SAMPLER_ADDRESS_MODE_MIRRORED_REPEAT;
+                case WrapMode::NK_CLAMP_TO_EDGE:
+                    return VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+                case WrapMode::NK_CLAMP_TO_BORDER:
+                    return VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER;
+            }
+            assert(false && "Unknown Format");
+            return VK_SAMPLER_ADDRESS_MODE_MAX_ENUM;
+        }
+
         inline Format FromVK(VkFormat _format)
         {
             switch (_format)
@@ -207,7 +250,7 @@ namespace RHI
             {
                 case ResourceState::NK_UNDEFINED:
                     return VK_IMAGE_LAYOUT_UNDEFINED;
-                case ResourceState::NK_RENDER_TARGET:
+                case ResourceState::NK_COLOR_ATTACHMENT:
                     return VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
                 case ResourceState::NK_PRESENT:
                     return VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;

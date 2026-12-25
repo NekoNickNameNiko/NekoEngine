@@ -7,5 +7,7 @@ namespace RHI
         public:
 
             virtual ~IBuffer() = default;
+
+            virtual void Update(const void* _data, size_t _size) = 0;
     };
 } // namespace RHI

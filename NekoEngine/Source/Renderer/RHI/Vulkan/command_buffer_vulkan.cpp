@@ -8,6 +8,7 @@
 #include <RHI/Vulkan/texture_vulkan.h>
 #include <RHI/Vulkan/vulkan_pch.h>
 #include <Logs/log.h>
+#include <RHI/Vulkan/texture_view_vulkan.h>
 
 DEFINE_LOG_CATEGORY(LogRHICommandBufferVulkan)
 
@@ -145,7 +146,7 @@ void RHI::CommandBufferVulkan::BeginRendering(const RenderingDesc& desc)
     {
         VkRenderingAttachmentInfo a{};
         a.sType            = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
-        a.imageView        = Helper::As<TextureVulkan>(c.target)->GetView();
+        a.imageView        = Helper::As<TextureViewVulkan>(c.target)->GetHandle();
         a.imageLayout      = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
         a.loadOp           = VK_ATTACHMENT_LOAD_OP_CLEAR; // TODO : Use personal format
         a.storeOp          = VK_ATTACHMENT_STORE_OP_STORE;
@@ -179,21 +180,21 @@ void RHI::CommandBufferVulkan::TransitionTexture(ITexture* tex, ResourceState fr
 
     VkImageMemoryBarrier2 b{};
     b.sType               = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2;
-    b.image               = texture->GetImage();
+    b.image               = texture->GetHandle();
     b.oldLayout           = Helper::ToVkLayout(from);
     b.newLayout           = Helper::ToVkLayout(to);
     b.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
     b.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
     b.subresourceRange    = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
 
-    if (from == ResourceState::NK_UNDEFINED && to == ResourceState::NK_RENDER_TARGET)
+    if (from == ResourceState::NK_UNDEFINED && to == ResourceState::NK_COLOR_ATTACHMENT)
     {
         b.srcStageMask  = VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT;
         b.srcAccessMask = 0;
         b.dstStageMask  = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
         b.dstAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT;
     }
-    else if (from == ResourceState::NK_RENDER_TARGET && to == ResourceState::NK_PRESENT)
+    else if (from == ResourceState::NK_COLOR_ATTACHMENT && to == ResourceState::NK_PRESENT)
     {
         b.srcStageMask  = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
         b.srcAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT;

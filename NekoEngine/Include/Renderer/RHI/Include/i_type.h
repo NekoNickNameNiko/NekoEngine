@@ -211,8 +211,58 @@ namespace RHI
     enum class ResourceState
     {
         NK_UNDEFINED,
-        NK_RENDER_TARGET,
+        NK_COLOR_ATTACHMENT,
+        NK_DEPTH_ATTACHMENT,
+        NK_SHADER_READ,
+        NK_TRANSFER_SRC,
+        NK_TRANSFER_DST,
         NK_PRESENT
+    };
+
+    enum class Filter
+    {
+        NK_NEAREST,
+        NK_LINEAR
+    };
+    enum class MipmapMode
+    {
+        NK_UNDEFINED,
+        NK_NEAREST,
+        NK_LINEAR
+    };
+    enum class WrapMode
+    {
+        NK_REPEAT,
+        NK_MIRRORED_REPEAT,
+        NK_CLAMP_TO_EDGE,
+        NK_CLAMP_TO_BORDER
+    };
+    enum class TextureType
+    {
+        NK_TEXTURE_2D,
+        NK_TEXTURE_2D_ARRAY,
+        NK_TEXTURE_3D,
+        NK_TEXTURE_CUBE,
+        NK_TEXTURE_CUBE_ARRAY
+    };
+
+    enum class TextureUsage : uint32_t
+    {
+        NK_UNDEFINED        = 0,
+        NK_SAMPLED          = 1 << 0,
+        NK_COLOR_ATTACHMENT = 1 << 1,
+        NK_DEPTH_ATTACHMENT = 1 << 2,
+        NK_STORAGE          = 1 << 3,
+        NK_TRANSFER_SRC     = 1 << 4,
+        NK_TRANSFER_DST     = 1 << 5,
+        NK_PRESENT          = 1 << 6
+    };
+
+    enum class MemoryProperty : uint32_t
+    {
+        NK_UNDEFINED     = 0,
+        NK_HOST_VISIBLE  = 1 << 0,
+        NK_HOST_COHERENT = 1 << 1
     };
 
     // =============================================================================
@@ -280,6 +330,94 @@ namespace RHI
     }
 
     // =============================================================================
+    // Texture Usage Operators
+    // =============================================================================
+
+    inline constexpr TextureUsage operator|(TextureUsage lhs, TextureUsage rhs)
+    {
+        return static_cast<TextureUsage>(static_cast<uint32_t>(lhs) | static_cast<uint32_t>(rhs));
+    }
+
+    inline constexpr TextureUsage operator^(TextureUsage lhs, TextureUsage rhs)
+    {
+        return static_cast<TextureUsage>(static_cast<uint32_t>(lhs) ^ static_cast<uint32_t>(rhs));
+    }
+
+    inline constexpr TextureUsage operator&(TextureUsage lhs, TextureUsage rhs)
+    {
+        return static_cast<TextureUsage>(static_cast<uint32_t>(lhs) & static_cast<uint32_t>(rhs));
+    }
+
+    inline constexpr TextureUsage operator~(TextureUsage shader)
+    {
+        return static_cast<TextureUsage>(~static_cast<uint32_t>(shader));
+    }
+
+    inline TextureUsage& operator|=(TextureUsage& lhs, TextureUsage rhs)
+    {
+        return lhs = lhs | rhs;
+    }
+
+    inline TextureUsage& operator&=(TextureUsage& lhs, TextureUsage rhs)
+    {
+        return lhs = lhs & rhs;
+    }
+
+    inline TextureUsage& operator^=(TextureUsage& lhs, TextureUsage rhs)
+    {
+        return lhs = lhs ^ rhs;
+    }
+
+    constexpr bool HasFlag(TextureUsage value, TextureUsage flag)
+    {
+        return (uint32_t(value) & uint32_t(flag)) != 0;
+    }
+
+    // =============================================================================
+    // Memory property Stage Operators
+    // =============================================================================
+
+    inline constexpr MemoryProperty operator|(MemoryProperty lhs, MemoryProperty rhs)
+    {
+        return static_cast<MemoryProperty>(static_cast<uint32_t>(lhs) | static_cast<uint32_t>(rhs));
+    }
+
+    inline constexpr MemoryProperty operator^(MemoryProperty lhs, MemoryProperty rhs)
+    {
+        return static_cast<MemoryProperty>(static_cast<uint32_t>(lhs) ^ static_cast<uint32_t>(rhs));
+    }
+
+    inline constexpr MemoryProperty operator&(MemoryProperty lhs, MemoryProperty rhs)
+    {
+        return static_cast<MemoryProperty>(static_cast<uint32_t>(lhs) & static_cast<uint32_t>(rhs));
+    }
+
+    inline constexpr MemoryProperty operator~(MemoryProperty shader)
+    {
+        return static_cast<MemoryProperty>(~static_cast<uint32_t>(shader));
+    }
+
+    inline MemoryProperty& operator|=(MemoryProperty& lhs, MemoryProperty rhs)
+    {
+        return lhs = lhs | rhs;
+    }
+
+    inline MemoryProperty& operator&=(MemoryProperty& lhs, MemoryProperty rhs)
+    {
+        return lhs = lhs & rhs;
+    }
+
+    inline MemoryProperty& operator^=(MemoryProperty& lhs, MemoryProperty rhs)
+    {
+        return lhs = lhs ^ rhs;
+    }
+
+    constexpr bool HasFlag(MemoryProperty value, MemoryProperty flag)
+    {
+        return (uint32_t(value) & uint32_t(flag)) != 0;
+    }
+
+    // =============================================================================
     // Buffer Usage Operators / Helpers
     // =============================================================================
 
@@ -294,9 +432,13 @@ namespace RHI
 
     struct BufferDesc
     {
-            BufferUsage type = BufferUsage::NK_UNDEFINED;
-            const void* data = nullptr;
-            uint32_t    size = 0;
+            BufferUsage    usage           = BufferUsage::NK_UNDEFINED;
+            MemoryProperty memory          = MemoryProperty::NK_UNDEFINED;
+            uint32_t       size            = 0;
+            uint32_t       stride          = 0;
+            const void*    initialData     = nullptr;
+            uint32_t       initialDataSize = 0;
+            bool           persistentMap   = false;
     };
 
     // =============================================================================
@@ -356,15 +498,17 @@ namespace RHI
 
     struct DescriptorWrite
     {
-            class IUniformBuffer* buffer = nullptr;
-            DescriptorType        type   = DescriptorType::NK_UNIFORM_BUFFER;
+            DescriptorType type            = DescriptorType::NK_UNIFORM_BUFFER;
+            uint32_t       binding         = 0;
+            uint32_t       arrayElement    = 0;
+            uint32_t       descriptorCount = 1;
 
-            uint64_t bufferOffset = 0;
-            uint64_t range        = 0;
+            class IBuffer* buffer       = nullptr;
+            uint64_t       bufferOffset = 0;
+            uint64_t       range        = 0;
 
-            uint32_t binding         = 0;
-            uint32_t arrayElement    = 0;
-            uint32_t descriptorCount = 1;
+            class ITextureView* view    = nullptr;
+            class ISampler*     sampler = nullptr;
     };
 
     struct DescriptorWriteList
@@ -453,6 +597,68 @@ namespace RHI
 
             VertexLayout   vertexLayout;
             RasterizerDesc rasterizerDesc;
+    };
+
+    // =============================================================================
+    // Texture Descriptions
+    // =============================================================================
+
+    struct TextureDesc
+    {
+            TextureType  type        = TextureType::NK_TEXTURE_2D;
+            Format       format      = Format::NK_RGBA8_UNORM;
+            uint32_t     width       = 1;
+            uint32_t     height      = 1;
+            uint32_t     depth       = 1; // pour 3D
+            uint32_t     mipLevels   = 1;
+            uint32_t     arrayLayers = 1;
+            uint32_t     sampleCount = 1;
+            TextureUsage usage       = TextureUsage::NK_SAMPLED;
+
+            const void* initialData     = nullptr;
+            uint64_t    initialDataSize = 0;
+    };
+
+    struct TextureViewDesc
+    {
+            uint32_t baseMip    = 0;
+            uint32_t mipCount   = 0;
+            uint32_t baseLayer  = 0;
+            uint32_t layerCount = 0;
+            Format   format     = Format::NK_UNDEFINED;
+    };
+
+    // =============================================================================
+    // Sampler Descriptions
+    // =============================================================================
+
+    struct SamplerDesc
+    {
+            Filter     minFilter        = Filter::NK_LINEAR;
+            Filter     magFilter        = Filter::NK_LINEAR;
+            MipmapMode mipmapMode       = MipmapMode::NK_LINEAR;
+            WrapMode   wrapU            = WrapMode::NK_REPEAT;
+            WrapMode   wrapV            = WrapMode::NK_REPEAT;
+            WrapMode   wrapW            = WrapMode::NK_REPEAT;
+            float      maxLod           = 1000.0f;
+            bool       anisotropyEnable = false;
+            float      maxAnisotropy    = 1.0f;
+            bool       compareEnable    = false;
+    };
+
+    // =============================================================================
+    // RenderTarget Descriptions
+    // =============================================================================
+
+    // TODO : Update to take multiple texture
+    struct RenderTargetDesc
+    {
+            uint32_t width       = 0;
+            uint32_t height      = 0;
+            Format   colorFormat = Format::NK_BGRA8_SRGB;
+            Format   depthFormat = Format::NK_UNDEFINED;
+            uint32_t sampleCount = 1;
+            // TODO : add missing parameter
     };
 
 } // namespace RHI
