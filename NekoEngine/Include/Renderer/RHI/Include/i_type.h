@@ -32,20 +32,20 @@
 // Global GPU Structures
 // =============================================================================
 
-struct UniformBufferObject
+struct ALIGN16 UniformBufferObject
 {
-        ALIGN16 Math::Matrix4 model;
-        ALIGN16 Math::Matrix4 view;
-        ALIGN16 Math::Matrix4 proj;
+        Math::Matrix4 model;
+        Math::Matrix4 view;
+        Math::Matrix4 proj;
 };
 
 static constexpr uint32_t kMaxPushSize = 128;
 
 // TODO: Extend to index only, other data in storage buffer.
-struct PushConstant
+struct ALIGN16 PushConstant
 {
-        ALIGN16 Math::Matrix4 model;
-        ALIGN16 uint32_t      materialId;
+        Math::Matrix4 model;
+        uint32_t      materialId;
 };
 
 // =============================================================================
@@ -434,10 +434,10 @@ namespace RHI
     {
             BufferUsage    usage           = BufferUsage::NK_UNDEFINED;
             MemoryProperty memory          = MemoryProperty::NK_UNDEFINED;
-            uint32_t       size            = 0;
-            uint32_t       stride          = 0;
+            uint64_t       size            = 0;
+            uint64_t       stride          = 0;
             const void*    initialData     = nullptr;
-            uint32_t       initialDataSize = 0;
+            uint64_t       initialDataSize = 0;
             bool           persistentMap   = false;
     };
 

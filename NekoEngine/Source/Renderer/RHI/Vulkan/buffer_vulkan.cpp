@@ -49,7 +49,7 @@ RHI::BufferVulkan::BufferVulkan(DeviceVulkan& _device, ICommandPool* _commandPoo
 RHI::BufferVulkan::~BufferVulkan()
 {
     LOG(logInfo, LogRHIBufferVulkan, " buffer destroy");
-    if (bufferDesc.persistentMap)
+    if (bufferDesc.persistentMap && mapped != nullptr)
         vkUnmapMemory(device.GetHandle(), memory);
     vkDestroyBuffer(device.GetHandle(), handle, nullptr);
     vkFreeMemory(device.GetHandle(), memory, nullptr);
@@ -80,7 +80,7 @@ VkDeviceMemory_T* RHI::BufferVulkan::GetVulkanBufferMemory()
     return memory;
 }
 
-uint32_t RHI::BufferVulkan::GetSize()
+uint64_t RHI::BufferVulkan::GetSize() const
 {
     return bufferDesc.size;
 }

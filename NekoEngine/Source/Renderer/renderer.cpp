@@ -297,7 +297,7 @@ Objet* Renderer::CreateContext(const ContextCreateInfo& info)
 void Renderer::Finalize()
 {
     LOG(logInfo, LogRenderer, "Finalize all Context DescriptorSet...");
-    descriptorPool = device->CreateDescriptorPool(FRAMES_IN_FLIGHT * renderedInstances.size());
+    descriptorPool = device->CreateDescriptorPool((uint32_t)(FRAMES_IN_FLIGHT * renderedInstances.size()));
 
     for (auto& context : renderedInstances)
     {

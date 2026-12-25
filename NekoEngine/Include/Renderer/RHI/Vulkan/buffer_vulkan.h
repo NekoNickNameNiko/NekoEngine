@@ -31,7 +31,7 @@ namespace RHI
 
             VkBuffer_T*       GetHandle();
             VkDeviceMemory_T* GetVulkanBufferMemory();
-            uint32_t          GetSize();
+            uint64_t          GetSize() const;
 
         private:
 
