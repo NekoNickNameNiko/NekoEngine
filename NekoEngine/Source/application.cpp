@@ -1,6 +1,7 @@
 #include <application.h>
 #include <Components/mesh_renderer.h>
 #include <Window/window.h>
+
 #include <Logs/log.h>
 
 // TODO
@@ -82,12 +83,10 @@ void Application::MainLoop()
 
     bool running = true;
 
-    // Variables to create periodic event for FPS displaying
-    double prevTime = 0.0;
-    double crntTime = 0.0;
-    double timeDiff{};
-    // Keeps track of the amount of frames in timeDiff
-    unsigned int counter = 0;
+    double timeDiff        = 1.0; // Update every second
+    double timeAccumulator = 0.0;
+    // Keeps track of the amount of frames
+    unsigned int fpsCount = 0;
 
     // Main loop
     while (running)
@@ -102,28 +101,20 @@ void Application::MainLoop()
                 running = false;
             }
         }
-
-        static auto startTime = std::chrono::high_resolution_clock::now();
-
-        auto  currentTime = std::chrono::high_resolution_clock::now();
-        float time        = std::chrono::duration<float, std::chrono::seconds::period>(currentTime - startTime).count();
-
-        crntTime = time;
-        timeDiff = crntTime - prevTime;
-        counter++;
-
-        if (timeDiff >= 1.0 / 30.0)
+        timeManager.Tick();
+        fpsCount++;
+        timeAccumulator += timeManager.GetDeltaTime();
+        if (timeAccumulator >= timeDiff)
         {
-            // Creates new title
-            std::string FPS      = std::to_string((1.0 / timeDiff) * counter);
-            std::string ms       = std::to_string((timeDiff / counter) * 1000);
-            std::string newTitle = FPS + "FPS / " + ms + "ms";
+            // Update window title with FPS and ms
+            double fps = static_cast<double>(fpsCount) / timeAccumulator;
+            double ms  = (timeAccumulator / fpsCount) * 1000.0;
 
+            std::string newTitle = std::format("{:.0f} FPS / {:.2f} ms", fps, ms);
             window->Rename(newTitle.c_str());
 
-            // Resets times and counter
-            prevTime = crntTime;
-            counter  = 0;
+            fpsCount = 0;
+            timeAccumulator -= timeDiff;
         }
 
         int width  = 0;
@@ -131,8 +122,8 @@ void Application::MainLoop()
         window->GetSize(&width, &height);
         UniformBufferObject uboCamera{};
 
-        uboCamera.model = Matrix4::CreateZRotationMatrix(time * (90.0f * PI / 180.0f));
-        obj->transform  = Matrix4::CreateZRotationMatrix(time * (90.0f * PI / 180.0f));
+        uboCamera.model = Matrix4::CreateZRotationMatrix(timeManager.GetElapsedTime() * (90.0f * PI / 180.0f));
+        obj->transform  = Matrix4::CreateZRotationMatrix(timeManager.GetElapsedTime() * (90.0f * PI / 180.0f));
         uboCamera.view  = Matrix4::LookAt(Vector3(1.0f, 1.0f, 1.0f), Vector3(0.0f, 0.0f, 0.0f), Vector3(0.0f, 0.0f, 1.0f));
         uboCamera.proj  = Matrix4::GetPerspectiveMatrix(width, height, 0.1f, 10.0f, 90.f);
         uboCamera.proj(1, 1) *= -1;

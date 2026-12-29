@@ -4,6 +4,8 @@
 #include <Renderer/renderer.h>
 #include <Logs/log_macro.h>
 
+#include <Managers/time_manager.h>
+
 DECLARE_LOG_CATEGORY_EXTERN(LogApplication)
 
 const uint32_t WIDTH  = 800;
@@ -26,6 +28,7 @@ class Application
 
         std::unique_ptr<Window::IWindow> window;
         Renderer                         renderer;
+        TimeManager                      timeManager;
 
         void InitWindow();
 
