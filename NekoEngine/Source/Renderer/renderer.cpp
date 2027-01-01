@@ -1,5 +1,4 @@
 #include <Renderer/renderer.h>
-#include <Resources/material_instance.h>
 #include <Components/mesh_renderer.h>
 #include <Logs/log.h>
 
@@ -8,6 +7,7 @@
 // Resource
 #include <Resources/mesh.h>
 #include <Resources/material.h>
+#include <Resources/material_instance.h>
 #include <RHI/Include/i_texture.h>
 
 DEFINE_LOG_CATEGORY(LogRenderer)
@@ -122,7 +122,7 @@ void Renderer::UpdateUniformBuffers(const void* data, size_t size)
     }
 }
 
-Material* Renderer::CreateMaterial(const MaterialDesc& _desc)
+std::unique_ptr<Material> Renderer::CreateMaterial(const MaterialDesc& _desc)
 {
     LOG(logTemp, LogRenderer, "Create Material...");
 
@@ -188,10 +188,10 @@ Material* Renderer::CreateMaterial(const MaterialDesc& _desc)
     mat->SetDescriptorSetLayout(layout);
     mat->SetUniformBufferSize(_desc.uniformBufferSize);
 
-    return mat.release();
+    return mat;
 }
 
-MaterialInstance* Renderer::CreateMaterialInstance(Material& mat)
+std::unique_ptr<MaterialInstance> Renderer::CreateMaterialInstance(Material& mat)
 {
     LOG(logTemp, LogRenderer, "Create Material Instance...");
     std::vector<std::unique_ptr<RHI::IBuffer>> ubos;
@@ -207,13 +207,13 @@ MaterialInstance* Renderer::CreateMaterialInstance(Material& mat)
         ubos.push_back(std::move(ubo));
     }
     std::unique_ptr<MaterialInstance> materialInstance = std::make_unique<MaterialInstance>(mat, std::move(ubos));
-    return materialInstance.release();
+    return materialInstance;
 }
 
-Mesh* Renderer::CreateMesh(const std::vector<RHI::Vertex>& vertex, const std::vector<uint16_t>& index)
+std::unique_ptr<Mesh> Renderer::CreateMesh(const std::vector<RHI::Vertex>& vertex, const std::vector<uint16_t>& index)
 {
     LOG(logTemp, LogRenderer, "Create Mesh...");
-    Mesh* mesh = new Mesh();
+    std::unique_ptr<Mesh> mesh = std::make_unique<Mesh>();
 
     mesh->SetVertex(vertex);
     mesh->SetIndex(index);
@@ -230,27 +230,11 @@ Mesh* Renderer::CreateMesh(const std::vector<RHI::Vertex>& vertex, const std::ve
 
     std::unique_ptr<RHI::IBuffer> vertexBuffer = device->CreateBuffer(globalCommandpool.get(), bvBuffer);
     std::unique_ptr<RHI::IBuffer> indexBuffer  = device->CreateBuffer(globalCommandpool.get(), biBuffer);
-    ;
 
     mesh->SetVertexBuffer(std::move(vertexBuffer));
     mesh->SetIndexBuffer(std::move(indexBuffer));
 
     return mesh;
-}
-
-void Renderer::DestroyMesh(Mesh* _mesh)
-{
-    delete _mesh;
-}
-
-void Renderer::DestroyMaterial(Material* _mat)
-{
-    delete _mat;
-}
-
-void Renderer::DestroyMaterialInstance(MaterialInstance* _instance)
-{
-    delete _instance;
 }
 
 void Renderer::CreateFrameResources()

@@ -6,7 +6,6 @@
 
 // TODO
 // Ressource Manager
-// Time Manager
 // Gameobject
 // Components system
 DEFINE_LOG_CATEGORY(LogApplication)
@@ -54,10 +53,10 @@ void Application::MainLoop()
     const std::vector<uint16_t> indices = { 0, 1, 2, 2, 3, 0 };
 
     renderer.Init(window.get(), RHI::RHI_API::NK_VULKAN);
-
+    resourceManager = std::make_unique<ResourceManager>(renderer); // Define the resource manager after the renderer is initialized
     // Init all resources
-    Mesh* mesh = renderer.CreateMesh(vertices, indices);
-
+    ResourceHandle<Mesh> meshHandle = resourceManager->LoadMesh("Assets/Meshes/default.obj");
+    Mesh* mesh = resourceManager->GetMesh(meshHandle);
     RHI::DescriptorBinding binding{};
     binding.binding = 0;
     binding.count   = 1;
@@ -70,14 +69,14 @@ void Application::MainLoop()
     matDesc.bindings.push_back(binding);
     matDesc.uniformBufferSize = sizeof(UniformBufferObject);
 
-    Material*         M_default  = renderer.CreateMaterial(matDesc);
-    MaterialInstance* MI_default = renderer.CreateMaterialInstance(*M_default);
+    std::unique_ptr<Material>         M_default  = renderer.CreateMaterial(matDesc);
+    std::unique_ptr<MaterialInstance> MI_default = renderer.CreateMaterialInstance(*M_default);
 
     MeshRenderer meshRenderer;
     meshRenderer.SetMesh(mesh);
-    meshRenderer.SetMaterialInstance(MI_default);
+    meshRenderer.SetMaterialInstance(MI_default.get());
 
-    Objet* obj = renderer.CreateContext({ MI_default, &meshRenderer });
+    Objet* obj = renderer.CreateContext({ MI_default.get(), &meshRenderer });
 
     renderer.Finalize();
 
@@ -134,13 +133,14 @@ void Application::MainLoop()
     }
 
     renderer.WaitIdle();
-    renderer.DestroyMesh(mesh);
-    renderer.DestroyMaterialInstance(MI_default);
-    renderer.DestroyMaterial(M_default);
+    resourceManager->UnloadMesh(meshHandle);
+    MI_default.reset();
+    M_default.reset();
 }
 
 void Application::Cleanup()
 {
+    resourceManager->UnloadAll();
     renderer.Shutdown();
     window.reset();
 }

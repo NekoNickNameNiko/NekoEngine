@@ -5,6 +5,7 @@
 #include <Logs/log_macro.h>
 
 #include <Managers/time_manager.h>
+#include <Managers/resource_manager.h>
 
 DECLARE_LOG_CATEGORY_EXTERN(LogApplication)
 
@@ -27,6 +28,7 @@ class Application
     private:
 
         std::unique_ptr<Window::IWindow> window;
+        std::unique_ptr<ResourceManager> resourceManager;
         Renderer                         renderer;
         TimeManager                      timeManager;
 

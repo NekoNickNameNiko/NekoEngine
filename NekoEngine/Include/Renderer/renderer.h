@@ -116,14 +116,10 @@ class Renderer
 
         // Resources
 
-        Objet*            CreateContext(const ContextCreateInfo& _info);
-        Mesh*             CreateMesh(const std::vector<RHI::Vertex>& _vertices, const std::vector<uint16_t>& _indices);
-        Material*         CreateMaterial(const MaterialDesc& _desc);
-        MaterialInstance* CreateMaterialInstance(Material& mat);
-
-        void DestroyMesh(Mesh* mesh);
-        void DestroyMaterial(Material* mat);
-        void DestroyMaterialInstance(MaterialInstance* instance);
+        Objet*                            CreateContext(const ContextCreateInfo& _info);
+        std::unique_ptr<Mesh>             CreateMesh(const std::vector<RHI::Vertex>& _vertices, const std::vector<uint16_t>& _indices);
+        std::unique_ptr<Material>         CreateMaterial(const MaterialDesc& _desc);
+        std::unique_ptr<MaterialInstance> CreateMaterialInstance(Material& mat);
 
     private:
 
